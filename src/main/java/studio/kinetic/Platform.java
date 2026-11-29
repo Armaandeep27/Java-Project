@@ -94,7 +94,7 @@ final class Platform {
         Document user;
         if(register){
             require(password.length()>=10,"Use a password with at least 10 characters");
-            String name=text(d,"name",80,true),role=choice(d,"role","teacher","student"),salt=token(16);
+            String name=text(d,"name",80,true),role=choice(d,"role","teacher","student","admin"),salt=token(16);
             if(col("users").find(eq("email",email)).projection(Projections.include("_id")).first()!=null)
                 throw new Failure(409,"This account already exists.");
             user=new Document("_id",uid()).append("name",name).append("email",emailKey).append("role",role)
@@ -132,6 +132,7 @@ final class Platform {
             s.append("joined",u!=null && enrollment(u.getString("_id"),id)!=null);return s;
         }
         if(u==null)throw new Failure(401,"Sign in to continue");
+        if(root.equals("admin"))return admin(u,id,action,d,post);
         if(root.equals("studio") || root.equals("teach"))return authoring(u,root,id,action,d,post);
         if(root.equals("learn"))return learning(u,id,action,d,post);
         throw new Failure(404,"Unknown action");
@@ -200,6 +201,31 @@ final class Platform {
                 col("enrollments").updateOne(eq("_id",key),addToSet("completed",lesson));return OK;
             }
         throw new Failure(404,"Unknown learning action");
+    }
+    private Document admin(Document u,String id,String action,Document d,boolean post){
+            role(u,"admin");
+            if(post)throw new Failure(404,"Unknown admin action");
+            if(id.isEmpty()){
+                long totalUsers=col("users").countDocuments();
+                long students=col("users").countDocuments(eq("role","student"));
+                long teachers=col("users").countDocuments(eq("role","teacher"));
+                long admins=col("users").countDocuments(eq("role","admin"));
+                long totalCourses=col("courses").countDocuments();
+                long publishedCourses=col("courses").countDocuments(exists("published"));
+                long totalEnrollments=col("enrollments").countDocuments();
+                long totalScenes=col("scenes").countDocuments();
+                Document recentUsers=new Document("users",col("users").find().sort(descending("_id")).limit(10).projection(Projections.include("name","email","role")).into(new ArrayList<>()));
+                return new Document("totalUsers",totalUsers)
+                    .append("students",students)
+                    .append("teachers",teachers)
+                    .append("admins",admins)
+                    .append("totalCourses",totalCourses)
+                    .append("publishedCourses",publishedCourses)
+                    .append("totalEnrollments",totalEnrollments)
+                    .append("totalScenes",totalScenes)
+                    .append("recentUsers",recentUsers.get("users"));
+            }
+            throw new Failure(404,"Unknown admin action");
     }
     private Document ownedScene(String owner,String id){return found(col("scenes").find(and(eq("_id",id),eq("owner",owner))).first());}
     private Document published(String id){return found(col("courses").find(and(eq("_id",id),exists("published"))).first());}

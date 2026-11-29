@@ -19,7 +19,7 @@ public class SiteController {
     private static String read(String path)throws IOException {
         try(var stream=new ClassPathResource(path).getInputStream()){return new String(stream.readAllBytes(),StandardCharsets.UTF_8);}
     }
-    @GetMapping(value={"/","/login","/register","/course","/courses","/dashboard","/studio","/teach","/lesson"},produces="text/html;charset=UTF-8")
+    @GetMapping(value={"/","/login","/register","/course","/courses","/dashboard","/studio","/teach","/lesson","/admin","/admin/login"},produces="text/html;charset=UTF-8")
     public String platform(){return shell;}
     @GetMapping(value={"/experiments","/"},params="group",produces="text/html;charset=UTF-8")
     public String filtered(@RequestParam("group") int group){

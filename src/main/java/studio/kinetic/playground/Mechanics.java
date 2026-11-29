@@ -19,6 +19,7 @@ final class Mechanics {
                 case "block","cart","weight","sphere" -> {
                     if(p.isFixed()){set(p,"vx",0);set(p,"vy",0);supports.add(new ContactBody(p,Mode.FIXED));if(p.getType().equals("cart")){supports.add(new ContactBody(p,Mode.LEFT_WHEEL));supports.add(new ContactBody(p,Mode.RIGHT_WHEEL));}continue;}
                     double vy=get(p,"vy")+g*dt;set(p,"vy",vy);
+                    if(rotates(p))set(p,"angle",get(p,"angle")+Math.toDegrees(get(p,"spin")*dt));
                     set(p,"x",get(p,"x")+get(p,"vx")*dt);set(p,"y",get(p,"y")+vy*dt);
                     moving.add(new ContactBody(p,Mode.FREE));
                     if(p.getType().equals("cart")){
@@ -61,8 +62,11 @@ final class Mechanics {
         }
     }
     private enum Mode { FREE,FIXED,BOB,SPRING,LEFT_LOAD,RIGHT_LOAD,LEFT_WHEEL,RIGHT_WHEEL,ROD,COIL,LEFT_CABLE,RIGHT_CABLE,MOUNT,SHEAVE }
-    private record ContactBody(Part p,Mode mode,double fraction){
-        ContactBody(Part p,Mode mode){this(p,mode,1);}
+    private static boolean rotates(Part p){return p.getType().equals("block")||p.getType().equals("weight");}
+    private record ContactBody(Part p,Mode mode,double fraction,Vec arm){
+        ContactBody(Part p,Mode mode){this(p,mode,1,new Vec(0,0));}
+        boolean rigid(){return mode==Mode.FREE&&rotates(p);}
+        double inverseInertia(){double w=get(p,"width"),h=get(p,"height");return 12/(mass()*(w*w+h*h));}
         private boolean fixed(){return mode==Mode.FIXED||mode==Mode.MOUNT||mode==Mode.SHEAVE||(wheel()&&p.isFixed());}
         private boolean segment(){return mode==Mode.ROD||mode==Mode.COIL||mode==Mode.LEFT_CABLE||mode==Mode.RIGHT_CABLE;}
         private boolean angular(){return mode==Mode.BOB||mode==Mode.ROD;}
@@ -73,9 +77,10 @@ final class Mechanics {
             return new Vec(0,pulley()?l+sign()*get(p,"travel")-20:l+get(p,"displacement"));
         }
         ContactBody atContact(Vec point){
+            if(rigid())return new ContactBody(p,mode,1,point.minus(center()));
             if(!segment())return this;
             Vec v=span();double t=point.minus(start()).dot(v)/Math.max(.001,v.dot(v));
-            return new ContactBody(p,mode,Math.max(0,Math.min(1,t)));
+            return new ContactBody(p,mode,Math.max(0,Math.min(1,t)),arm);
         }
         private boolean pulley(){return mode==Mode.LEFT_LOAD || mode==Mode.RIGHT_LOAD||mode==Mode.LEFT_CABLE||mode==Mode.RIGHT_CABLE;}
         private boolean wheel(){return mode==Mode.LEFT_WHEEL || mode==Mode.RIGHT_WHEEL;}
@@ -117,17 +122,24 @@ final class Mechanics {
         double mass(){return get(p,"mass")+(pulley()?get(p,"countermass"):0);}
         double mobility(Vec n){
             if(fixed())return 0;
+            if(rigid()){double lever=arm.cross(n);return 1/mass()+lever*lever*inverseInertia();}
             double projection=constrained()?direction().dot(n):1;
             return projection*projection/mass();
         }
         Vec velocity(){
             if(fixed())return new Vec(0,0);
+            if(rigid())return new Vec(get(p,"vx"),get(p,"vy")).plus(arm.perpendicular(),get(p,"spin"));
             if(!constrained())return new Vec(get(p,"vx"),get(p,"vy"));
             return new Vec(0,0).plus(direction(),angular()?get(p,"omega")*get(p,"length"):get(p,"rate"));
         }
         void push(Vec axis,double magnitude,boolean speed){
             if(fixed())return;
             double change=magnitude/mass();
+            if(rigid()){
+                double rotation=arm.cross(axis)*magnitude*inverseInertia();
+                if(speed)set(p,"spin",get(p,"spin")+rotation);
+                else set(p,"angle",get(p,"angle")+Math.toDegrees(rotation));
+            }
             if(!constrained()){if(speed)accelerate(p,axis,change);else move(p,axis,change);return;}
             change*=direction().dot(axis);
             String key;
@@ -157,6 +169,13 @@ final class Mechanics {
             Vec n=axis==0?new Vec(1,0):new Vec(0,1);
             Interval e=extent(body,body.shape(),n);double limit=axis==0?960:600;
             if(e.low>=0&&e.high<=limit)continue;
+            if(body.rigid()){
+                Vec outward=e.low<0?new Vec(-n.x(),-n.y()):n;
+                Interval face=support(body,body.shape(),outward);
+                Vec t=outward.perpendicular();
+                double along=Math.max(face.low,Math.min(face.high,body.center().dot(t)));
+                body=body.atContact(new Vec(0,0).plus(outward,e.low<0?-e.low:e.high).plus(t,along));
+            }
             double w=body.mobility(n);if(w<1e-6)continue;
             double correction=e.low<0?-e.low:limit-e.high,speed=body.velocity().dot(n);
             if(speed*correction<0)body.push(n,-1.24*speed/w,true);
@@ -164,6 +183,14 @@ final class Mechanics {
             if(axis==1&&!body.constrained())set(body.p,"vx",get(body.p,"vx")*Math.exp(-get(body.p,"friction")*10*dt));
         }
         return touched;
+    }
+    // Tangential span of the touching corner or face.
+    private static Interval support(ContactBody body,Vec[] shape,Vec n){
+        Vec t=n.perpendicular();
+        if(shape.length==0){double x=body.center().dot(t);return new Interval(x,x);}
+        double edge=extent(body,shape,n).high,lo=Double.POSITIVE_INFINITY,hi=-lo;
+        for(Vec p:shape)if(p.dot(n)>=edge-.12){lo=Math.min(lo,p.dot(t));hi=Math.max(hi,p.dot(t));}
+        return new Interval(lo,hi);
     }
     private static void axes(Vec[] v,List<Vec> list){
         for(int i=0;i<v.length;i++)list.add(v[(i+1)%v.length].minus(v[i]).perpendicular().normal());
@@ -183,14 +210,23 @@ final class Mechanics {
         for(Vec axis:directions){
             Interval pa=extent(a,va,axis),pb=extent(b,vb,axis);double overlap=Math.min(pa.high-pb.low,pb.high-pa.low);
             if(overlap<=.00001)return false;
-            if(overlap<depth){depth=overlap;normal=centers.dot(axis)<0?new Vec(-axis.x(),-axis.y()):axis;}
+            if(overlap<depth){depth=overlap;normal=pb.high-pa.low<pa.high-pb.low?new Vec(-axis.x(),-axis.y()):axis;}
         }
         Vec contactPoint=cb;
         if(a.segment()&&b.segment()){
             Vec sa=a.span(),sb=b.span();double den=sa.cross(sb);
             if(Math.abs(den)>1e-8)contactPoint=a.start().plus(sa,b.start().minus(a.start()).cross(sb)/den);
         }
-        a=a.atContact(contactPoint);b=b.atContact(a.segment()?contactPoint:ca);
+        if(a.rigid()||b.rigid()){
+            Vec opposite=new Vec(-normal.x(),-normal.y()),t=normal.perpendicular();
+            Interval fa=support(a,va,normal),fb=support(b,vb,opposite);
+            double lo=Math.max(fa.low,-fb.high),hi=Math.min(fa.high,-fb.low);
+            double balance=(b.fixed()?ca:a.fixed()?cb:ca.plus(centers,.5)).dot(t);
+            double along=lo<=hi?Math.max(lo,Math.min(hi,balance)):(lo+hi)/2;
+            double side=(extent(a,va,normal).high+extent(b,vb,normal).low)/2;
+            contactPoint=new Vec(0,0).plus(normal,side).plus(t,along);
+            a=a.atContact(contactPoint);b=b.atContact(contactPoint);
+        }else{a=a.atContact(contactPoint);b=b.atContact(a.segment()?contactPoint:ca);}
         double sum=a.mobility(normal)+b.mobility(normal);if(sum<1e-6)return false;
         Vec relative=b.velocity().minus(a.velocity());double speed=relative.dot(normal);
         if(speed<0){

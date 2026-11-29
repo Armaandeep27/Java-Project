@@ -71,21 +71,25 @@ final class Platform {
         var entry=col("sessions").find(and(eq("_id",session),gt("expires",new Date()))).first();
         return entry==null?null:col("users").find(eq("_id",entry.getString("user"))).projection(Projections.include("name","role")).first();
     }
-    private synchronized void limitAuth(){
+    private final Map<String,ArrayDeque<Long>> accountAttempts=new HashMap<>();
+    private synchronized void limitAuth(String key){
         long now=System.currentTimeMillis();
         while(!attempts.isEmpty()&&attempts.peek()<now-60000)attempts.remove();
-        if(attempts.size()>=60)throw new Failure(429,"Too many sign-in attempts. Try again in a minute.");
-        attempts.add(now);
+        accountAttempts.values().removeIf(times->{while(!times.isEmpty()&&times.peek()<now-60000)times.remove();return times.isEmpty();});
+        if(attempts.size()>=600)throw new Failure(429,"Too many sign-in attempts. Try again in a minute.");
+        var recent=accountAttempts.computeIfAbsent(key,ignored->new ArrayDeque<>());
+        if(recent.size()>=12)throw new Failure(429,"Too many attempts for this account. Try again in a minute.");
+        recent.add(now);attempts.add(now);
     }
     private String secureCookie(){
         var attributes=(org.springframework.web.context.request.ServletRequestAttributes)org.springframework.web.context.request.RequestContextHolder.currentRequestAttributes();
         return attributes.getRequest().getAttribute("fulcrum.publicOrigin")!=null?"; Secure":"";
     }
-    private Document authenticate(HttpServletResponse res,Document d,boolean register) {
-        limitAuth();
+    private Document authenticate(HttpServletResponse res,Document d,boolean register,String previousSession) {
         String email=text(d,"email",254,true).toLowerCase(Locale.ROOT), password=d.get("password") instanceof String s?s:"";
         require(email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+") && password.length()<=256,"Enter a valid email and password");
         String emailKey="sha256:"+digest("fulcrum/email/"+email);
+        limitAuth(emailKey);
         Bson accountEmail=in("email",emailKey,email);
         Document user;
         if(register){
@@ -104,6 +108,7 @@ final class Platform {
         }
         String raw=token(32);
         col("sessions").insertOne(new Document("_id",digest(raw)).append("user",user.getString("_id")).append("expires",new Date(System.currentTimeMillis()+604800000L)));
+        if(!previousSession.isEmpty())col("sessions").deleteOne(eq("_id",previousSession));
         res.addHeader("Set-Cookie","fulcrum="+raw+"; Path=/; HttpOnly; SameSite=Strict; Max-Age=604800"+secureCookie());return OK;
     }
     private static void role(Document u,String role){if(!role.equals(u.getString("role")))throw new Failure(403,"This action belongs to the "+role+" workspace");}
@@ -112,7 +117,7 @@ final class Platform {
         boolean post=method.equals("POST");String root=parts[0],id=parts.length>1?parts[1]:"",action=parts.length>2?parts[2]:"";
         if(parts.length>3)throw new Failure(404,"Unknown route");
         if(post && root.equals("auth")){
-            if(id.equals("register")||id.equals("login"))return authenticate(res,d,id.equals("register"));
+            if(id.equals("register")||id.equals("login"))return authenticate(res,d,id.equals("register"),session);
             if(id.equals("logout")){if(!session.isEmpty())col("sessions").deleteOne(eq("_id",session));res.addHeader("Set-Cookie","fulcrum=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"+secureCookie());return OK;}
         }
         Document u=account(session);

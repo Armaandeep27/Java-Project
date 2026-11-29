@@ -1,6 +1,6 @@
 import {main,params,$,esc,action,api,notice,field,pageHead,empty,cover,modal} from './ui.js';
 import {dashboard,discovery,courseEditor,lessonPage,coursePage} from './courses.js';
-import {editor,sample} from './playground.js';
+import {sample} from './playground.js';
 function landing(user){
   main.innerHTML='<section class="hero"><div><p class="kicker">Virtual science laboratory</p><h1>Science at the<br>workbench.</h1><p class="lead">Build an apparatus, change a variable, and watch what follows. Teach with your own simulations or follow a course at your own pace.</p><div class="actions"><a class="button primary" href="/courses">Explore courses</a><a class="button" href="'+(user?'/dashboard':'/register?role=teacher')+'">'+(user?'Open workspace':'Create a teaching studio')+'</a></div></div><figure class="plate"><img src="/assets/art/pendulum.svg" alt="Technical drawing of a brass pendulum swinging through its arc"><figcaption><span>Pendulum apparatus</span><span>Mechanics</span></figcaption></figure></section><section><div class="sectionhead"><div><p class="kicker">Open laboratory</p><h2>Try a working bench</h2></div><a href="/experiments">All 15 experiments →</a></div><div class="cards">'+[['Mechanics','Motion & equilibrium','Release a sphere onto a ramp and compare it with a swinging pendulum.'],['Electricity','A closed circuit','Open the switch and measure the change in branch current.'],['Optics','The bending of light','Trace a narrow beam through a prism and onto a mirror.']].map(([k,h,desc])=>'<a class="card" href="/?bench='+k+'">'+cover(k.toLowerCase())+'<div class="meta">'+k+'</div><h3>'+h+'</h3><p>'+desc+'</p></a>').join('')+'</div></section>';
 }
@@ -26,7 +26,7 @@ async function init(){
     case '/courses':return discovery();
     case '/course':return coursePage(user);
     case '/dashboard':return dashboard(user);
-    case '/studio':return editor(user);
+    case '/studio':location.replace('/dashboard');return;
     case '/teach':return courseEditor(user);
     case '/lesson':return lessonPage(user);
   }

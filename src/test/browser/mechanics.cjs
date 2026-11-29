@@ -38,3 +38,16 @@ const stack=[block(300),block(240),block(180)];
 simulate([...stack,platform(250,395)],9.8,720);
 assert(Math.abs(stack[0].y-stack[1].y-32)<.5 && Math.abs(stack[1].y-stack[2].y-32)<.5,'Stack should settle without sinking');
 console.log('Passed arm, pendulum pair, fixed body, spring, pulley and stack collision checks.');
+const ramp={type:'ramp',x:400,y:300,width:240,height:120,angle:0,friction:.2};
+const embedded=sphere(400,306);
+simulate([ramp,embedded],0,1);
+const distanceAboveFace=(300-(embedded.x-400)/2-embedded.y)/Math.sqrt(1.25);
+assert(distanceAboveFace>=embedded.radius-.001,'An overlapping sphere must exit through the nearby ramp face');
+console.log('Passed nearest ramp face contact check.');
+for(const [offset,sign] of [[0,0],[-88,-1],[88,1]]){
+  const box=block(210);box.x=250+offset;
+  simulate([box,platform(250,300)],9.8,90);
+  if(sign)assert(box.angle*sign>10,'An overhanging box should tip toward its unsupported side');
+  else assert(Math.abs(box.angle)<.1,'A centered landing should remain level');
+}
+console.log('Passed centered landing and both ledge tipping directions.');

@@ -22,18 +22,27 @@ export async function dashboard(user){
     const items=(await api('learn')).items;
     main.innerHTML=pageHead('Student notebook',user.name+'’s courses','Resume a lesson or choose a new course to study.')+'<div class="sectionhead"><h2>My courses</h2><a class="button primary" href="/courses">Browse courses</a></div>'+(items.length?cards(items,true):empty('Start your notebook','Join a published course to keep its simulations, teacher notes, and your progress together.','/courses','Find a course'));return;
   }
-  const [courses,scenes]=await Promise.all([api('teach'),api('studio')]);
-  main.innerHTML=pageHead('Teacher workspace',user.name+'’s studio')+'<div class="split"><section><div class="sectionhead"><h2>Course manuscripts</h2><a class="button primary" href="/teach">Create course</a></div>'+(courses.items.map(c=>'<div class="item spread"><div><small>'+esc(c.draft.category)+' · '+(c.live?'Published':'Draft')+'</small><h3><a href="/teach?id='+c._id+'">'+esc(c.draft.title)+'</a></h3></div><span>'+c.draft.lessons.length+' lessons</span></div>').join('')||empty('Your first course','Build a sequence of lessons, attach an experiment, then publish it for students.'))+'</section><section><div class="sectionhead"><h2>Simulation drafts</h2><a class="button" href="/studio">Open playground</a></div>'+(scenes.items.map(s=>'<div class="item"><a href="/studio?id='+s._id+'">'+esc(s.draft.title)+'</a></div>').join('')||'<p>Start with a blank bench or one of the working setups below.</p>')+'</section></div><div class="sectionhead"><h2>Starting apparatus</h2></div><div class="cards">'+['Mechanics','Electricity','Optics'].map(t=>'<a class="card" href="/studio?template='+t+'">'+cover(t.toLowerCase())+'<h3>'+t+' bench</h3></a>').join('')+'</div>';
+  const courses=(await api('teach')).items;
+  main.innerHTML=pageHead('Teacher studio','Your courses')+'<div class="sectionhead"><p>Write lessons and build experiments inside a course.</p><a class="button primary" href="/teach">Create course</a></div>'+ (courses.map(c=>'<div class="item spread"><div><small>'+esc(c.draft.category)+' · '+(c.live?'Published':'Draft')+'</small><h3><a href="/teach?id='+c._id+'">'+esc(c.draft.title)+'</a></h3></div><span>'+c.draft.lessons.length+' lessons</span></div>').join('')||empty('Your first course','Create a course, then add a lesson to start writing.'));
 }
 function readNotes(root){
   const blocks=[];let runs=[];
   const flush=kind=>{if(runs.length)blocks.push({kind,runs});runs=[]};
-  function visit(node,bold=false,italic=false,kind='p'){
-    if(node.nodeType===Node.TEXT_NODE){if(node.textContent)runs.push({text:node.textContent,bold,italic});return}
+  function visit(node,bold=false,italic=false,kind='p',href=''){
+    if(node.nodeType===Node.TEXT_NODE){if(node.textContent)runs.push({text:node.textContent,bold,italic,...(href?{href}:{})});return}
     const tag=node.tagName;if(tag==='BR'){runs.push({text:'\n',bold,italic});return}
+    if(tag==='A')href=node.getAttribute('href')||'';
+    if(tag==='DETAILS'){
+      flush(kind);const summary=node.querySelector(':scope > summary');
+      for(const child of node.childNodes)if(child!==summary){
+        const inner=document.createElement('div');inner.append(child.cloneNode(true));
+        for(const [i,block] of readNotes(inner).entries()){if(i)runs.push({text:'\n',bold:false,italic:false});runs.push(...block.runs)}
+      }
+      blocks.push({kind:'toggle',summary:summary?.textContent.trim()||'Details',runs});runs=[];return;
+    }
     const next=({H2:'h2',P:'p',DIV:'p',LI:'li',BLOCKQUOTE:'callout'})[tag];
     if(next)flush(kind);
-    for(const child of node.childNodes)visit(child,bold||tag==='B'||tag==='STRONG',italic||tag==='I'||tag==='EM',next||kind);
+    for(const child of node.childNodes)visit(child,bold||tag==='B'||tag==='STRONG',italic||tag==='I'||tag==='EM',next||kind,href);
     if(next)flush(next);
   }
   for(const node of root.childNodes)visit(node);flush('p');return blocks;
@@ -43,11 +52,12 @@ export async function courseEditor(user){
   let id=recordId(),rec=id?await api('teach/'+id):null,draft=rec?.draft||blank(),revision=rec?.revision,live=rec?.live||false,index=Math.max(0,draft.lessons.findIndex(l=>l.id===params.get('lesson')));
   const scenes=(await api('studio')).items;let dirty=false,busy=false;
   function render(){
-    main.innerHTML='<a href="/dashboard">← Teacher studio</a>'+pageHead(live?'Published course · editing draft':'Course manuscript',draft.title||'Create a course')+'<div class="actions"><button class="primary" id="saveCourse">Save draft</button><button id="publishCourse">Publish course</button>'+(live?'<button id="unpublish">Unpublish</button>':'')+(id?'<button id="roster">Enrolled students</button><button id="deleteCourse" class="danger">Delete course</button>':'')+'</div><div class="split"><section class="column"><div class="sectionhead"><h2>Course details</h2></div><div class="forms" id="details">'+field('Course title','title',draft.title,'text',true)+'<label>Description<textarea name="description" required maxlength="2400">'+esc(draft.description)+'</textarea></label><div class="formgrid"><label>Category<select name="category">'+options(categories,draft.category)+'</select></label><label>Difficulty<select name="difficulty">'+options(levels,draft.difficulty)+'</select></label></div><label>Cover illustration<select name="cover">'+options(covers,draft.cover)+'</select></label></div><div class="sectionhead"><h2>Lesson manuscript</h2></div><section id="lessonEdit"></section></section><aside><div class="sectionhead"><h2>Course outline</h2></div><div id="coverPreview">'+cover(draft.cover)+'</div><div id="outline"></div><div class="actions"><button id="addExperiment" class="primary">Add experiment lesson</button><button id="addLesson">Add lesson</button></div></aside></div>';
+    main.classList.add('courseWorkspace');
+    main.innerHTML='<a href="/dashboard">← Teacher studio</a>'+pageHead(live?'Published course · editing draft':'Course manuscript',draft.title||'Create a course')+'<div class="actions"><button class="primary" id="saveCourse">Save draft</button><button id="publishCourse">Publish course</button>'+(live?'<button id="unpublish">Unpublish</button>':'')+(id?'<button id="roster">Enrolled students</button><button id="deleteCourse" class="danger">Delete course</button>':'')+'</div><div class="split"><section class="column"><details '+(!draft.title?'open':'')+'><summary>Course details</summary><div class="forms" id="details">'+field('Course title','title',draft.title,'text',true)+'<label>Description<textarea name="description" required maxlength="2400">'+esc(draft.description)+'</textarea></label><div class="formgrid"><label>Category<select name="category">'+options(categories,draft.category)+'</select></label><label>Difficulty<select name="difficulty">'+options(levels,draft.difficulty)+'</select></label></div><label>Cover illustration<select name="cover">'+options(covers,draft.cover)+'</select></label></div></details><section id="lessonEdit"></section></section><aside><div class="sectionhead"><h2>Course outline</h2></div><div id="outline"></div><div class="actions"><button id="addLesson">Add lesson</button></div></aside></div>';
     renderOutline();renderLesson();
-    $('#details').oninput=e=>{draft[e.target.name]=e.target.value;dirty=true;if(e.target.name==='cover')$('#coverPreview').innerHTML=cover(draft.cover)};
-    $('#addLesson').onclick=()=>{if(draft.lessons.length>=32){notice('Maximum of 32 lessons',true);return}draft.lessons.push(newLesson());index=draft.lessons.length-1;dirty=true;renderOutline();renderLesson();$('#lessonTitle').focus()};
-    $('#addExperiment').onclick=()=>{if(draft.lessons.length>=32){notice('Maximum of 32 lessons',true);return}$('#addLesson').click();$('#buildExperiment').click()};
+    $('#details').oninput=e=>{draft[e.target.name]=e.target.value;if(e.target.name==='title')$('h1',main).textContent=e.target.value||'Create a course';dirty=true};
+    $('#addLesson').onclick=()=>{if(draft.lessons.length>=32){notice('Maximum of 32 lessons',true);return}if(draft.title.trim()&&draft.description.trim())$('#details').parentElement.open=false;draft.lessons.push(newLesson());index=draft.lessons.length-1;dirty=true;renderOutline();renderLesson();$('#lessonTitle').focus()};
+
     action($('#saveCourse'),'click',async()=>{await save();render();notice('Course draft saved')});
     action($('#publishCourse'),'click',async()=>{await save();await api('teach/'+id+'/publish',{revision});revision++;live=true;render();notice('Published course is now available to students')});
     action($('#unpublish'),'click',async()=>{await api('teach/'+id+'/unpublish',{revision});revision++;live=false;render();notice('Course unpublished')});
@@ -63,12 +73,18 @@ export async function courseEditor(user){
   }
   function renderLesson(){
     const el=$('#lessonEdit'),l=draft.lessons[index];if(!l){el.innerHTML='<p>Use Add lesson in the course outline.</p>';return}
-    el.innerHTML='<div class="column"><div class="tools"><button id="up" '+(!index?'disabled':'')+'>Move earlier</button><button id="down" '+(index===draft.lessons.length-1?'disabled':'')+'>Move later</button><button id="removeLesson">Remove lesson</button></div><label>Lesson title<input id="lessonTitle" data-key="title" maxlength="120" value="'+esc(l.title)+'"></label><section class="lessonBench"><h3>Lesson experiment</h3><button class="primary" id="buildExperiment">Open lesson playground</button><label>Attached simulation<select data-key="simulation"><option value="">Reading only</option>'+scenes.map(s=>'<option value="'+s._id+'" '+(l.simulation===s._id?'selected':'')+'>'+esc(s.draft.title)+'</option>').join('')+'</select></label></section><div><label id="notesLabel">Teacher notes</label><div class="format">'+[['bold','Bold'],['italic','Italic'],['heading','Heading'],['paragraph','Paragraph'],['list','List'],['callout','Callout']].map(([k,v])=>'<button data-format="'+k+'">'+v+'</button>').join('')+'</div><div class="rich" role="textbox" aria-multiline="true" aria-labelledby="notesLabel" contenteditable="true">'+notesHTML(l.notes)+'</div></div>'+[['objectives','Learning objectives'],['instructions','Step-by-step instructions'],['observations','Important observations'],['questions','Questions and activities']].map(([k,v])=>'<label>'+v+'<textarea data-key="'+k+'" maxlength="5000">'+esc(l[k])+'</textarea></label>').join('')+'</div>';
+    // Bring earlier structured lesson sections into the same editable document.
+    const sections=[['objectives','Learning objectives'],['instructions','Procedure'],['observations','Observations'],['questions','Questions and activities']];
+    for(const [key,label] of sections)if(l[key]){
+      const blocks=[{kind:'h2',runs:[{text:label,bold:false,italic:false}]},{kind:'p',runs:[{text:l[key],bold:false,italic:false}]}];
+      if(key==='objectives')l.notes.unshift(...blocks);else l.notes.push(...blocks);l[key]='';
+    }
+    el.innerHTML='<div class="lessonPaper"><input id="lessonTitle" aria-label="Lesson title" placeholder="Lesson title" data-key="title" maxlength="120" value="'+esc(l.title)+'"><div class="format"><button data-format="bold" aria-label="Bold"><b>B</b></button><button data-format="italic" aria-label="Italic"><i>I</i></button><details><summary>Insert</summary><div class="tools">'+[['heading','Heading'],['list','List'],['link','Link'],['toggle','Dropdown']].map(([k,v])=>'<button data-format="'+k+'">'+v+'</button>').join('')+'</div></details></div><div class="rich" role="textbox" aria-label="Lesson content" aria-multiline="true" contenteditable="true" data-placeholder="Start writing your lesson…">'+notesHTML(l.notes)+'</div><section class="lessonBench"><div class="spread"><h3>Experiment</h3><button id="buildExperiment">'+(l.simulation?'Edit experiment':'+ Create experiment')+'</button></div>'+(scenes.length?'<details><summary>Use a saved experiment</summary><label>Attached simulation<select data-key="simulation"><option value="">No attachment</option>'+scenes.map(s=>'<option value="'+s._id+'" '+(l.simulation===s._id?'selected':'')+'>'+esc(s.draft.title)+'</option>').join('')+'</select></label></details>':'')+'</section><details class="lessonOptions"><summary>Lesson options</summary><div class="tools"><button id="up" '+(!index?'disabled':'')+'>Move earlier</button><button id="down" '+(index===draft.lessons.length-1?'disabled':'')+'>Move later</button><button id="removeLesson">Remove lesson</button></div></details></div>';
     action($('#buildExperiment'),'click',async()=>{
       const dialog=document.createElement('dialog');
       dialog.className='lessonPlayground';dialog.setAttribute('aria-label','Lesson playground');
       dialog.innerHTML='<div class="dialoghead"><h2>'+esc(l.title)+'</h2><button type="button">Back to lesson</button></div><p class="benchMessage" role="status">Choose a tool, place it on the bench, then press Play to test the experiment.</p><div class="benchMount"></div>';
-      main.append(dialog);main.classList.add('buildingLesson');dialog.show();dialog.scrollIntoView({block:'start'});
+      $('.lessonBench',el).append(dialog);dialog.showModal();dialog.scrollIntoView({block:'start'});
       let controller;
       function closeEditor(){if(!controller?.changed()||confirm('Discard the unsaved arrangement?'))dialog.close()}
       dialog.querySelector('.dialoghead button').onclick=closeEditor;
@@ -99,8 +115,29 @@ export async function courseEditor(user){
     const rich=$('.rich',el);
     rich.onpaste=e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))};
     rich.ondrop=e=>e.preventDefault();
-    el.oninput=e=>{if(e.target.dataset.key){l[e.target.dataset.key]=e.target.value;if(e.target.dataset.key==='title')renderOutline()}else l.notes=readNotes(rich);dirty=true};
-    const fmt=$('.format',el);fmt.onmousedown=e=>e.preventDefault();fmt.onclick=e=>{const cmd=e.target.dataset.format;if(!cmd)return;rich.focus();if(cmd==='bold'||cmd==='italic')document.execCommand(cmd);else if(cmd==='list')document.execCommand('insertUnorderedList');else document.execCommand('formatBlock',false,{heading:'h2',paragraph:'p',callout:'blockquote'}[cmd]);l.notes=readNotes(rich);dirty=true};
+    el.oninput=e=>{if(e.target.closest('.lessonPlayground'))return;if(e.target.dataset.key){l[e.target.dataset.key]=e.target.value;if(e.target.dataset.key==='title')renderOutline()}else l.notes=readNotes(rich);dirty=true};
+    const fmt=$('.format',el);fmt.onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()};fmt.onclick=e=>{const cmd=e.target.dataset.format;if(!cmd)return;
+      const menu=fmt.querySelector('details');menu.open=false;
+      const selection=window.getSelection();
+      let range=selection.rangeCount&&rich.contains(selection.anchorNode)?selection.getRangeAt(0).cloneRange():null;
+      if(cmd==='toggle'||cmd==='link'){
+        const link=cmd==='link', selected=range?.toString()||'';
+        const popup=modal(link?'Insert link':'Insert dropdown','<form class="forms"><label>'+ (link?'Link text':'Dropdown title')+'<input name="caption" required maxlength="300" value="'+esc(selected)+'"></label>'+(link?'<label>Web address<input name="url" type="url" required placeholder="https://"></label>':'<label>Content<textarea name="body" required></textarea></label>')+'<button class="primary">Insert into lesson</button></form>');
+        action(popup.querySelector('form'),'submit',ev=>{
+          ev.preventDefault();const form=ev.target;let html;
+          if(link){const url=new URL(form.url.value);if(!['http:','https:'].includes(url.protocol)||url.username||url.password){form.url.setCustomValidity('Use a public HTTP or HTTPS address.');form.url.reportValidity();form.url.oninput=()=>form.url.setCustomValidity('');return}html='<a href="'+esc(url.href)+'">'+esc(form.caption.value)+'</a>'}
+          else html='<details class="noteToggle" open><summary>'+esc(form.caption.value)+'</summary><div>'+esc(form.body.value)+'</div></details><p><br></p>';
+          popup.close();rich.focus();
+          if(!range){range=document.createRange();range.selectNodeContents(rich);range.collapse(false)}
+          selection.removeAllRanges();selection.addRange(range);
+          if(link)document.execCommand('insertHTML',false,html);
+          else {range.deleteContents();const node=range.startContainer.nodeType===1?range.startContainer:range.startContainer.parentElement;
+            let top=node;while(top&&top.parentNode!==rich)top=top.parentElement;
+            if(top)top.insertAdjacentHTML('afterend',html);else rich.insertAdjacentHTML('beforeend',html)}
+          l.notes=readNotes(rich);dirty=true;
+        });return;
+      }
+      rich.focus();if(cmd==='bold'||cmd==='italic')document.execCommand(cmd);else if(cmd==='list')document.execCommand('insertUnorderedList');else document.execCommand('formatBlock',false,{heading:'h2',paragraph:'p',callout:'blockquote'}[cmd]);l.notes=readNotes(rich);dirty=true};
     function move(delta){draft.lessons.splice(index,1);index+=delta;draft.lessons.splice(index,0,l);dirty=true;renderOutline();renderLesson()}
     $('#up').onclick=()=>move(-1);$('#down').onclick=()=>move(1);
     $('#removeLesson').onclick=()=>{if(confirm('Remove this lesson from the draft?')){draft.lessons.splice(index,1);index=Math.max(0,index-1);dirty=true;renderOutline();renderLesson()}};
@@ -130,6 +167,6 @@ export async function lessonPage(user){
   const c=await api('learn/'+id),i=c.lessons.findIndex(l=>l.id===params.get('lesson')),l=c.lessons[i];
   if(!l)throw Error('This lesson is no longer in the published course');
   const section=(k,label,numbered=false)=>l[k]?'<section class="item"><h3>'+label+'</h3>'+(numbered?'<ol class="steps">'+l[k].split('\n').filter(Boolean).map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>':'<p class="material">'+esc(l[k])+'</p>')+'</section>':'';
-  main.innerHTML='<a href="/course?id='+id+'">← '+esc(c.title)+'</a>'+pageHead('Lesson '+(i+1)+' of '+c.lessons.length,l.title)+'<div class="'+(l.scene?'reading':'column')+'">'+(l.scene?'<div id="apparatus"></div>':'')+'<article class="notes">'+section('objectives','Learning objectives')+notesHTML(l.notes)+section('instructions','Procedure',true)+section('observations','Observations')+section('questions','Questions and activities')+'</article></div><div class="item actions"><button class="primary" id="complete" '+(c.completed.includes(l.id)?'disabled':'')+'>'+(c.completed.includes(l.id)?'Lesson completed':'Mark lesson complete')+'</button>'+(c.lessons[i+1]?'<a class="button" href="/lesson?id='+id+'&lesson='+c.lessons[i+1].id+'">Next lesson</a>':'<a class="button" href="/dashboard">My courses</a>')+'</div>';
+  main.innerHTML='<a href="/course?id='+id+'">← '+esc(c.title)+'</a>'+pageHead('Lesson '+(i+1)+' of '+c.lessons.length,l.title)+'<div class="lessonReader"><article class="notes">'+section('objectives','Learning objectives')+notesHTML(l.notes)+section('instructions','Procedure',true)+section('observations','Observations')+section('questions','Questions and activities')+'</article>'+(l.scene?'<section><h2>Experiment</h2><div id="apparatus"></div></section>':'')+'</div><div class="item actions"><button class="primary" id="complete" '+(c.completed.includes(l.id)?'disabled':'')+'>'+(c.completed.includes(l.id)?'Lesson completed':'Mark lesson complete')+'</button>'+(c.lessons[i+1]?'<a class="button" href="/lesson?id='+id+'&lesson='+c.lessons[i+1].id+'">Next lesson</a>':'<a class="button" href="/dashboard">My courses</a>')+'</div>';
   if(l.scene)viewer($('#apparatus'),l.scene);action($('#complete'),'click',async()=>{await api('learn/'+id+'/complete',{lesson:l.id});$('#complete').disabled=true;$('#complete').textContent='Lesson completed';notice('Progress saved')});
 }

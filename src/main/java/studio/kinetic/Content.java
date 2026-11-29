@@ -75,9 +75,20 @@ final class Content {
             for(String k:List.of("objectives","instructions","observations","questions")) l.append(k,text(row,k,5000,false));
             List<Document> notes=new ArrayList<>();
             for(Document block:rows(row,"notes",100)){
-                Document n=new Document("kind",choice(block,"kind","p","h2","li","callout"));
+                Document n=new Document("kind",choice(block,"kind","p","h2","li","callout","toggle"));
+                if(n.getString("kind").equals("toggle"))n.append("summary",text(block,"summary",300,true));
                 List<Document> runs=new ArrayList<>();
-                for(Document run:rows(block,"runs",100))runs.add(new Document("text",textRun(run)).append("bold",flag(run,"bold")).append("italic",flag(run,"italic")));
+                for(Document run:rows(block,"runs",100)){
+                    Document span=new Document("text",textRun(run)).append("bold",flag(run,"bold")).append("italic",flag(run,"italic"));
+                    if(run.containsKey("href")){
+                        String href=text(run,"href",2048,true);
+                        java.net.URI uri;
+                        try{uri=java.net.URI.create(href);}catch(IllegalArgumentException ex){throw new Platform.Failure(400,"Invalid lesson link");}
+                        require(("https".equalsIgnoreCase(uri.getScheme())||"http".equalsIgnoreCase(uri.getScheme()))&&uri.getHost()!=null&&uri.getUserInfo()==null,"Use an http or https lesson link");
+                        span.append("href",href);
+                    }
+                    runs.add(span);
+                }
                 notes.add(n.append("runs",runs));
             }
             lessons.add(l.append("notes",notes));

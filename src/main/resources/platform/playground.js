@@ -57,14 +57,14 @@ export function viewer(host,original){
   $('[data-reset]',host).onclick=()=>{r.stop();viewer(host,original)};return r;
 }
 export function sample(host,topic){return viewer(host,starter(schema,topic))}
-export async function editor(user,lesson=null){
+export async function editor(user,lesson){
   if(!protect(user,'teacher'))return;
-  const host=lesson?.host||main;
+  const host=lesson.host;
   const $=(q,parent=host)=>parent.querySelector(q), $$=(q,parent=host)=>[...parent.querySelectorAll(q)];
-  let id=lesson?lesson.sceneId:recordId(),rec=id?await api('studio/'+id):null,scene=rec?.draft||starter(schema,params.get('template')||'Blank'),revision=rec?.revision,
+  let id=lesson.sceneId,rec=id?await api('studio/'+id):null,scene=rec?.draft||starter(schema,'Blank'),revision=rec?.revision,
     selected=scene.objects[0]?.id,history=[],future=[],baseline=JSON.stringify(scene),saving=false;
   const current=()=>scene.objects.find(o=>o.id===selected);
-  if(lesson&&!rec){scene.title=lesson.title;baseline=JSON.stringify(scene)}
+  if(!rec){scene.title=lesson.title;baseline=JSON.stringify(scene)}
   host.className='editorPage';host.innerHTML='<div class="row"><a href="/dashboard">Studio home</a> / Playground</div><section class="station"><header class="stationhead"><label>Simulation title<input id="title" maxlength="120"></label>'+transport()+'<div class="tools"><button id="undo">Undo</button><button id="redo">Redo</button><button id="preview">Preview</button><button id="save">Save draft</button><button id="publish" class="primary">Publish to course</button></div></header><div class="workgrid"><aside class="shelf"><h3>Tools</h3><label class="toolSearch">Find a tool<input type="search" id="findTool" placeholder="e.g. spring"></label>'+groups.map((g,i)=>'<details '+(!i?'open':'')+'><summary>'+g+'</summary>'+Object.entries(schema.types).filter(([,v])=>v.group===g).map(([k])=>'<button draggable="true" data-add="'+k+'">+ '+title(k)+'</button>').join('')+'</details>').join('')+'</aside><div class="canvasarea"><canvas class="stage" aria-label="Simulation construction canvas"></canvas></div><aside class="inspector" id="inspector"></aside></div><div class="stationfoot"><button id="connect" aria-pressed="false">Connect terminals</button><span id="status"></span></div><div class="layers"><details><summary>Layers and objects</summary><div id="layers"></div></details><details><summary>Workspace and student controls</summary><div id="settings" class="row"></div></details></div></section>';
   if(lesson){
     host.firstElementChild.remove();
@@ -162,7 +162,7 @@ export async function editor(user,lesson=null){
   $('#undo').onclick=()=>restore(history,future);$('#redo').onclick=()=>restore(future,history);
   $('#preview').onclick=()=>{const d=modal('Student preview','<div id="simPreview"></div>');const v=viewer($('#simPreview',d),scene);d.addEventListener('close',()=>v.stop())};
   async function save(){if(saving)throw Error('Save in progress');saving=true;const snapshot=clone(scene);try{
-    const result=await api('studio'+(id?'/'+id+'/save':''),{...snapshot,revision});id=result.id;revision=result.revision;baseline=JSON.stringify(snapshot);if(!lesson)window.history.replaceState(null,'','/studio?id='+id);refresh();if(!lesson)notice('Simulation draft saved');return id;
+    const result=await api('studio'+(id?'/'+id+'/save':''),{...snapshot,revision});id=result.id;revision=result.revision;baseline=JSON.stringify(snapshot);refresh();return id;
   }finally{saving=false}}
   async function finishLesson(publish){
     const tools=host.querySelectorAll('#save,#publish');tools.forEach(b=>b.disabled=true);
@@ -170,15 +170,8 @@ export async function editor(user,lesson=null){
     catch(error){lesson.message.textContent=error.message}
     finally{tools.forEach(b=>b.disabled=false)}
   }
-  action($('#save'),'click',()=>lesson?finishLesson(false):save());
-  action($('#publish'),'click',async()=>{if(lesson)return finishLesson(true);await save();const courses=(await api('teach')).items;
-    if(!courses.length){modal('Attach this simulation',empty('Create a course first','Your simulation is saved. Create a lesson and select it from the simulation menu.','/teach','Create course'));return}
-    const d=modal('Publish to a course','<form class="forms"><label>Course<select name="course">'+opts(courses.map(c=>[c._id,c.draft.title]),'')+'</select></label><label>Lesson<select name="lesson"></select></label><p class="fine">Publishing makes the current course draft and its attached simulations available to students.</p><button class="primary">Attach and publish</button></form>');
-    const form=$('form',d);let course;
-    async function lessons(){const requested=form.course.value;form.querySelector('button').disabled=true;const result=await api('teach/'+requested);if(form.course.value!==requested)return;course=result;form.lesson.innerHTML=opts(course.draft.lessons.map(l=>[l.id,l.title]),'');form.querySelector('button').disabled=!course.draft.lessons.length;if(!course.draft.lessons.length)notice('Add a lesson in the course editor first.')}
-    action(form.course,'change',lessons);await lessons();
-    action(form,'submit',async e=>{e.preventDefault();const l=course.draft.lessons.find(v=>v.id===form.lesson.value);if(!l)return;l.simulation=id;
-      const res=await api('teach/'+course._id+'/save',{...course.draft,revision:course.revision});course.revision=res.revision;await api('teach/'+course._id+'/publish',{revision:res.revision});d.close();notice('Lesson simulation published')})});
+  action($('#save'),'click',()=>finishLesson(false));
+  action($('#publish'),'click',()=>finishLesson(true));
   const changed=()=>JSON.stringify(scene)!==baseline;
   const warn=e=>{if(changed()){e.preventDefault();e.returnValue=''}};
   window.addEventListener('beforeunload',warn);

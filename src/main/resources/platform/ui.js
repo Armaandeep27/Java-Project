@@ -26,7 +26,8 @@ export function notesHTML(blocks=[]){
     const item=block.kind==='li';
     if(item&&!list)html+='<ul>';if(!item&&list)html+='</ul>';list=item;
     const tag={p:'p',h2:'h2',li:'li',callout:'blockquote'}[block.kind]||'p';
-    const body=block.runs.map(run=>{let text=esc(run.text);if(run.bold)text='<b>'+text+'</b>';if(run.italic)text='<i>'+text+'</i>';return text}).join('');
+    const body=block.runs.map(run=>{let text=esc(run.text);if(run.bold)text='<b>'+text+'</b>';if(run.italic)text='<i>'+text+'</i>';if(run.href && /^https?:\/\//i.test(run.href))text='<a href="'+esc(run.href)+'" target="_blank" rel="noopener noreferrer">'+text+'</a>';return text}).join('');
+    if(block.kind==='toggle'){html+='<details class="noteToggle"><summary>'+esc(block.summary)+'</summary><div>'+body+'</div></details>';continue}
     html+='<'+tag+'>'+body+'</'+tag+'>';
   }
   return html+(list?'</ul>':'');

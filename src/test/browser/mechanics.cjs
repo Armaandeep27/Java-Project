@@ -1,0 +1,40 @@
+// Run after mvn package with: node src/test/browser/mechanics.cjs
+const assert = require('node:assert/strict');
+const path = require('node:path');
+global.window = global;
+global.document = { getElementById: () => null };
+require(path.resolve('target/fulcrum-classes/web/motion.js')).main();
+const simulate = (parts, gravity, ticks) => {
+  for (let i = 0; i < ticks; i++) window.fulcrumEngine.step(parts, gravity, 1 / 120);
+};
+const pendulum = (x, release) => ({type:'pendulum', x, y:110, length:150, mass:1, release});
+const sphere = (x,y,vx=0) => ({type:'sphere', x,y,vx,vy:0,radius:10,mass:1,friction:.2});
+const platform = (x,y) => ({type:'platform', x,y,width:160,height:12,angle:0,friction:.3});
+
+// Only the middle of the arm is in the projectile's path.
+const arm = pendulum(450,0), projectile = sphere(405,180,180);
+simulate([arm,projectile],0,45);
+assert(arm.theta > .08 && projectile.vx < 170,'Mid-arm impact must transfer momentum about the pivot');
+
+const first=pendulum(390,-40),second=pendulum(460,0);
+simulate([first,second],9.8,150);
+assert(Math.abs(second.theta)>.05,'Contact must set the second pendulum swinging');
+
+const anchor=sphere(410,220);anchor.fixed=true;
+const ball=sphere(350,220,300);
+simulate([ball,anchor],0,50);
+assert.equal(anchor.x,410);assert(ball.vx<0,'Fixed bodies should reflect impacts');
+
+const spring={type:'spring',x:420,y:90,length:100,extension:0,stiffness:2,mass:8};
+simulate([spring,platform(420,290)],9.8,360);
+assert(Math.abs(90+100+spring.displacement+24-284)<.5,'Spring weight should rest on the platform');
+
+const pulley={type:'pulley',x:500,y:80,length:140,mass:6,countermass:1};
+simulate([pulley,platform(535,306)],9.8,360);
+assert(Math.abs(80+140+pulley.travel+24-300)<.5,'Pulley load should stop on the platform');
+
+const block=y=>({type:'block',x:250,y,width:48,height:32,mass:2,vx:0,vy:0,friction:.4,angle:0});
+const stack=[block(300),block(240),block(180)];
+simulate([...stack,platform(250,395)],9.8,720);
+assert(Math.abs(stack[0].y-stack[1].y-32)<.5 && Math.abs(stack[1].y-stack[2].y-32)<.5,'Stack should settle without sinking');
+console.log('Passed arm, pendulum pair, fixed body, spring, pulley and stack collision checks.');

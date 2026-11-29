@@ -1,0 +1,4 @@
+/target/
+/.fulcrum-local/
+*.class
+.env

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180" role="img" aria-label="A wheeled cart and a ruler on an inclined plane." style="color:#434e40"><title>Mechanics</title><defs><pattern id="dot" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r=".65" fill="#434e40" opacity=".26"/></pattern></defs><rect width="360" height="180" fill="#e9dfc9"/><rect x="8" y="8" width="344" height="164" fill="url(#dot)"/><g font-family="Georgia,serif" font-size="12" fill="#434e40"><g transform="translate(35 164) rotate(-16)">
+<path d="M0 0h296v4H0z" fill="#687664"/><path d="M0 4h296v7H0z" fill="#c6b999" stroke="currentColor"/>
+<path d="M65 -39h88l-6 22H69z" fill="#aa744a" stroke="currentColor" stroke-width="2"/><path d="M68-37h82" stroke="#ecd5a2" stroke-width="2"/>
+<path d="M68-17h81v5H68z" fill="#747d68" stroke="currentColor"/>
+<g fill="#3b4c40" stroke="#283b32"><circle cx="80" cy="-8" r="8"/><circle cx="137" cy="-8" r="8"/></g>
+<g fill="#d1bf94"><circle cx="80" cy="-8" r="3"/><circle cx="137" cy="-8" r="3"/></g>
+<path d="M71-43h73m-68-3h62" stroke="#aa744a"/>
+</g>
+<path d="M319 87v75H61" fill="none" stroke="#7d866e" stroke-width="1.4"/><path d="M271 161l48-70m-6 71v-9h6" fill="none" stroke="#7d866e"/>
+<path d="M69 162a36 36 0 0 0-1-9" fill="none" stroke="#947442"/><text x="84" y="157">θ</text>
+<path d="M112 119v38m-4-6l4 6 4-6" fill="none" stroke="#a15e31" stroke-width="1.6"/><text x="121" y="148">g</text></g></svg>

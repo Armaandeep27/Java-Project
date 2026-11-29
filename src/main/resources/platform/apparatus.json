@@ -1,0 +1,419 @@
+{
+ "ranges": {
+  "x": [
+   0,
+   960,
+   480
+  ],
+  "y": [
+   0,
+   600,
+   270
+  ],
+  "width": [
+   8,
+   500,
+   84
+  ],
+  "height": [
+   8,
+   450,
+   46
+  ],
+  "angle": [
+   -180,
+   180,
+   0
+  ],
+  "mass": [
+   0.1,
+   50,
+   1
+  ],
+  "vx": [
+   -500,
+   500,
+   0
+  ],
+  "vy": [
+   -500,
+   500,
+   0
+  ],
+  "friction": [
+   0,
+   1,
+   0.22
+  ],
+  "radius": [
+   5,
+   90,
+   22
+  ],
+  "length": [
+   24,
+   260,
+   145
+  ],
+  "stiffness": [
+   1,
+   150,
+   24
+  ],
+  "release": [
+   -80,
+   80,
+   32
+  ],
+  "extension": [
+   -70,
+   100,
+   42
+  ],
+  "countermass": [
+   0.1,
+   50,
+   1.3
+  ],
+  "voltage": [
+   0.1,
+   48,
+   6
+  ],
+  "resistance": [
+   0.1,
+   1000,
+   12
+  ],
+  "focal": [
+   10,
+   400,
+   120
+  ],
+  "index": [
+   1.05,
+   2.5,
+   1.5
+  ],
+  "size": [
+   10,
+   60,
+   22
+  ],
+  "layer": [
+   0,
+   99,
+   1
+  ]
+ },
+ "types": {
+  "block": {
+   "group": "Mechanics",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "width",
+    "height",
+    "angle",
+    "mass",
+    "vx",
+    "vy",
+    "friction"
+   ]
+  },
+  "sphere": {
+   "group": "Mechanics",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "radius",
+    "mass",
+    "vx",
+    "vy",
+    "friction"
+   ]
+  },
+  "cart": {
+   "group": "Mechanics",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "width",
+    "height",
+    "mass",
+    "vx",
+    "friction"
+   ]
+  },
+  "weight": {
+   "group": "Mechanics",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "width",
+    "height",
+    "mass",
+    "vx",
+    "vy",
+    "friction"
+   ]
+  },
+  "ramp": {
+   "group": "Mechanics",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "width",
+    "height",
+    "angle",
+    "friction"
+   ]
+  },
+  "wall": {
+   "group": "Mechanics",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "width",
+    "height",
+    "angle",
+    "friction"
+   ]
+  },
+  "platform": {
+   "group": "Mechanics",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "width",
+    "height",
+    "angle",
+    "friction"
+   ]
+  },
+  "pendulum": {
+   "group": "Mechanics",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "length",
+    "release",
+    "mass"
+   ]
+  },
+  "spring": {
+   "group": "Mechanics",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "length",
+    "stiffness",
+    "mass",
+    "extension"
+   ]
+  },
+  "pulley": {
+   "group": "Mechanics",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "length",
+    "mass",
+    "countermass"
+   ]
+  },
+  "battery": {
+   "group": "Electricity",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "voltage"
+   ]
+  },
+  "wire": {
+   "group": "Electricity",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "from",
+    "fromPort",
+    "to",
+    "toPort"
+   ]
+  },
+  "resistor": {
+   "group": "Electricity",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "resistance"
+   ]
+  },
+  "switch": {
+   "group": "Electricity",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "closed"
+   ]
+  },
+  "bulb": {
+   "group": "Electricity",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "resistance"
+   ]
+  },
+  "led": {
+   "group": "Electricity",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "resistance"
+   ]
+  },
+  "motor": {
+   "group": "Electricity",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "resistance"
+   ]
+  },
+  "source": {
+   "group": "Optics",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "angle"
+   ]
+  },
+  "mirror": {
+   "group": "Optics",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "length",
+    "angle"
+   ]
+  },
+  "lens": {
+   "group": "Optics",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "length",
+    "angle",
+    "focal"
+   ]
+  },
+  "prism": {
+   "group": "Optics",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "radius",
+    "angle",
+    "index"
+   ]
+  },
+  "label": {
+   "group": "Annotations",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "text",
+    "size"
+   ]
+  },
+  "ruler": {
+   "group": "Annotations",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "length",
+    "angle"
+   ]
+  },
+  "arrow": {
+   "group": "Annotations",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "length",
+    "angle"
+   ]
+  },
+  "shape": {
+   "group": "Annotations",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "width",
+    "height",
+    "angle"
+   ]
+  },
+  "marker": {
+   "group": "Annotations",
+   "fields": [
+    "x",
+    "y",
+    "layer",
+    "color",
+    "radius"
+   ]
+  }
+ }
+}

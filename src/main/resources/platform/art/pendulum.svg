@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 426" role="img" aria-labelledby="title desc">
+<title id="title">Pendulum apparatus</title>
+<desc id="desc">A brass bob suspended from a laboratory stand, with an engraved scale showing its arc of travel.</desc>
+<defs>
+  <linearGradient id="rod"><stop stop-color="#696950"/><stop offset=".23" stop-color="#c2c6a5"/><stop offset=".42" stop-color="#f4efd1"/><stop offset=".68" stop-color="#a6ad90"/><stop offset="1" stop-color="#506153"/></linearGradient>
+  <linearGradient id="arm" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f1d69d"/><stop offset=".22" stop-color="#c4a063"/><stop offset=".64" stop-color="#8d6f40"/><stop offset=".95" stop-color="#b59a65"/></linearGradient>
+  <radialGradient id="bob" cx=".32" cy=".23" r=".8"><stop stop-color="#fff1b1"/><stop offset=".24" stop-color="#e2c27d"/><stop offset=".54" stop-color="#b59051"/><stop offset=".83" stop-color="#7b5934"/><stop offset="1" stop-color="#604b36"/></radialGradient>
+  <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 4l4-4" stroke="#d9c794" stroke-width=".6" opacity=".45"/></pattern>
+  <pattern id="knurl" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 0l3 3m-3 0l3-3" stroke="#443d2b" stroke-width=".65"/></pattern>
+  <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r=".75" fill="#547268"/></pattern>
+</defs>
+<rect width="640" height="426" fill="#173e35"/>
+<rect x="28" y="25" width="584" height="365" fill="url(#dots)" opacity=".68"/>
+<g fill="none" stroke="#76968a" stroke-width="1" opacity=".63"><path d="M26 32h12m-6-6v12m570-6h12m-6-6v12M26 394h12m-6-6v12m570-6h12m-6-6v12"/></g>
+<!-- The protractor is centered on the actual pivot. -->
+<g fill="none">
+  <path d="M148.32 216.22 A234 234 0 0 0 531.68 216.22" stroke="#aac1ad" stroke-width="1.2"/>
+  <path d="M148.32 216.22 L141.77 220.81 M150.69 219.54 L148.26 221.31 M153.12 222.82 L150.72 224.63 M155.61 226.06 L153.24 227.91 M158.15 229.26 L155.82 231.15 M160.75 232.41 L154.62 237.55 M163.40 235.52 L161.13 237.49 M166.10 238.58 L163.87 240.58 M168.86 241.59 L166.67 243.63 M171.67 244.55 L169.52 246.63 M174.54 247.46 L168.88 253.12 M177.45 250.33 L175.37 252.48 M180.41 253.14 L178.37 255.33 M183.42 255.90 L181.42 258.13 M186.48 258.60 L184.51 260.87 M189.59 261.25 L184.45 267.38 M192.74 263.85 L190.85 266.18 M195.94 266.39 L194.09 268.76 M199.18 268.88 L197.37 271.28 M202.46 271.31 L200.69 273.74 M205.78 273.68 L201.19 280.23 M209.15 275.99 L207.47 278.48 M212.55 278.25 L210.92 280.76 M216.00 280.44 L214.41 282.99 M219.48 282.58 L217.94 285.15 M223.00 284.65 L219.00 291.58 M226.55 286.66 L225.10 289.28 M230.14 288.61 L228.74 291.26 M233.77 290.50 L232.40 293.17 M237.42 292.32 L236.11 295.01 M241.11 294.08 L237.73 301.33 M244.82 295.77 L243.60 298.51 M248.57 297.40 L247.40 300.16 M252.34 298.96 L251.22 301.74 M256.14 300.46 L255.07 303.26 M259.97 301.89 L257.23 309.41 M263.82 303.25 L262.84 306.09 M267.69 304.55 L266.76 307.40 M271.59 305.78 L270.71 308.64 M275.50 306.94 L274.67 309.82 M279.44 308.03 L277.37 315.75 M283.39 309.05 L282.66 311.96 M287.36 310.00 L286.69 312.93 M291.35 310.89 L290.72 313.82 M295.35 311.70 L294.78 314.65 M299.37 312.45 L297.98 320.32 M303.39 313.12 L302.93 316.08 M307.43 313.72 L307.02 316.69 M311.48 314.26 L311.12 317.23 M315.54 314.72 L315.23 317.70 M319.61 315.11 L318.91 323.08 M323.68 315.43 L323.47 318.42 M327.75 315.68 L327.60 318.68 M331.83 315.86 L331.73 318.86 M335.92 315.96 L335.86 318.96 M340.00 316.00 L340.00 324.00 M344.08 315.96 L344.14 318.96 M348.17 315.86 L348.27 318.86 M352.25 315.68 L352.40 318.68 M356.32 315.43 L356.53 318.42 M360.39 315.11 L361.09 323.08 M364.46 314.72 L364.77 317.70 M368.52 314.26 L368.88 317.23 M372.57 313.72 L372.98 316.69 M376.61 313.12 L377.07 316.08 M380.63 312.45 L382.02 320.32 M384.65 311.70 L385.22 314.65 M388.65 310.89 L389.28 313.82 M392.64 310.00 L393.31 312.93 M396.61 309.05 L397.34 311.96 M400.56 308.03 L402.63 315.75 M404.50 306.94 L405.33 309.82 M408.41 305.78 L409.29 308.64 M412.31 304.55 L413.24 307.40 M416.18 303.25 L417.16 306.09 M420.03 301.89 L422.77 309.41 M423.86 300.46 L424.93 303.26 M427.66 298.96 L428.78 301.74 M431.43 297.40 L432.60 300.16 M435.18 295.77 L436.40 298.51 M438.89 294.08 L442.27 301.33 M442.58 292.32 L443.89 295.01 M446.23 290.50 L447.60 293.17 M449.86 288.61 L451.26 291.26 M453.45 286.66 L454.90 289.28 M457.00 284.65 L461.00 291.58 M460.52 282.58 L462.06 285.15 M464.00 280.44 L465.59 282.99 M467.45 278.25 L469.08 280.76 M470.85 275.99 L472.53 278.48 M474.22 273.68 L478.81 280.23 M477.54 271.31 L479.31 273.74 M480.82 268.88 L482.63 271.28 M484.06 266.39 L485.91 268.76 M487.26 263.85 L489.15 266.18 M490.41 261.25 L495.55 267.38 M493.52 258.60 L495.49 260.87 M496.58 255.90 L498.58 258.13 M499.59 253.14 L501.63 255.33 M502.55 250.33 L504.63 252.48 M505.46 247.46 L511.12 253.12 M508.33 244.55 L510.48 246.63 M511.14 241.59 L513.33 243.63 M513.90 238.58 L516.13 240.58 M516.60 235.52 L518.87 237.49 M519.25 232.41 L525.38 237.55 M521.85 229.26 L524.18 231.15 M524.39 226.06 L526.76 227.91 M526.88 222.82 L529.28 224.63 M529.31 219.54 L531.74 221.31 M531.68 216.22 L538.23 220.81" stroke="#abc2ac" stroke-width=".85"/>
+  <path d="M183.94 222.52 A210 210 0 0 0 496.06 222.52" stroke="#829d88" stroke-width=".8" stroke-dasharray="3 5"/>
+  <path d="M340 82v246 M340 82L174.54 247.46 M340 82L505.46 247.46" stroke="#9ab3a1" opacity=".72" stroke-dasharray="5 6"/>
+  <path d="M340.00 149.00 A67 67 0 0 0 375.50 138.82" stroke="#e4c781" stroke-width="1.2"/>
+</g>
+<g font-family="Consolas,monospace" font-size="9" fill="#bdcdbb" text-anchor="middle">
+  <text x="160.39" y="261.61">45°</text><text x="213.00" y="301.97">30°</text><text x="274.26" y="327.35">15°</text><text x="340.00" y="336.00">0°</text><text x="405.74" y="327.35">15°</text><text x="467.00" y="301.97">30°</text><text x="519.61" y="261.61">45°</text>
+</g>
+<g fill="none" stroke="#c9b87c"><circle cx="340" cy="292" r="18" stroke-dasharray="3 4" opacity=".5"/><circle cx="228.72" cy="260.09" r="18" stroke-dasharray="3 4" opacity=".5"/></g>
+<!-- Cast-iron foot with a polished stand and knurled retaining nuts. -->
+<path d="M86 363l113-9 48 13-118 13z" fill="#142f29"/>
+<path d="M68 355l112-9 40 12-116 12z" fill="#888e76" stroke="#243b31"/>
+<path d="M68 355l36 15v11l-36-15z" fill="#646c59"/>
+<path d="M104 370l116-12v10l-116 13z" fill="#495c4c"/>
+<path d="M71 356l33 12 112-11" fill="none" stroke="#bcc0a1" stroke-width="1.5"/>
+<ellipse cx="146" cy="355" rx="19" ry="5" fill="#37483b"/>
+<path d="M131 342h29v12c-4 5-25 5-29 0z" fill="url(#rod)" stroke="#5e6651"/>
+<ellipse cx="145.5" cy="342" rx="14.5" ry="3.5" fill="#bec4a8"/>
+<rect x="140" y="45" width="11" height="298" rx="3" fill="url(#rod)"/>
+<ellipse cx="145.5" cy="45" rx="5.5" ry="2" fill="#d1d2b1"/>
+<path d="M135 59h23v28h-23z" fill="url(#arm)" stroke="#7b6644"/>
+<path d="M136 62h21v3h-21zm0 20h21v3h-21z" fill="url(#knurl)"/>
+<path d="M153 66h184l9 5v7H153z" fill="url(#arm)" stroke="#65563a"/>
+<path d="M156 67h178" stroke="#e1c98f"/>
+<path d="M151 87l47-10h12l-59 17z" fill="#929379" stroke="#738269"/>
+<path d="M124 71h14v7h-14z" fill="url(#rod)"/>
+<rect x="118" y="66" width="9" height="18" rx="2" fill="url(#arm)"/><rect x="118" y="67" width="9" height="16" fill="url(#knurl)"/>
+<!-- Folded hanger, axle, thread and brass bob. -->
+<path d="M330 66h19l1 15q-1 10-10 10t-10-10z" fill="url(#arm)" stroke="#5b543d"/>
+<circle cx="340" cy="82" r="6" fill="#c2b27c" stroke="#554f38"/>
+<g transform="rotate(-32 340 82)">
+  <path d="M339.3 83v184m1.5-184v184" stroke="#e3dfbc" fill="none" stroke-width=".9"/>
+  <ellipse cx="340" cy="265" rx="4" ry="5" fill="none" stroke="#c4aa73" stroke-width="2"/>
+  <rect x="335" y="268" width="10" height="7" rx="1" fill="url(#arm)"/>
+  <path d="M335 271h10m-10 2h10" stroke="#625236" stroke-width=".8"/>
+  <circle cx="340" cy="292" r="21" fill="url(#bob)" stroke="#4a412d" stroke-width="1.2"/>
+  <path d="M324 286c2-6 5-9 10-11" fill="none" stroke="#fff1c5" stroke-width="1.3" opacity=".85"/>
+  <path d="M321 298q17 10 38 0" fill="none" stroke="#765b35" opacity=".68"/>
+  <path d="M341 313v2" stroke="#a88d56" stroke-width="2"/>
+</g>
+<circle cx="340" cy="82" r="3" fill="#455447" stroke="#efe2b2" stroke-width=".8"/>
+<!-- A short etched rule provides a visual scale. -->
+<g transform="translate(424 363)" fill="none" stroke="#aebda8"><path d="M0 0h143"/><path d="M0 0v8"/><path d="M5 0v4"/><path d="M10 0v4"/><path d="M15 0v4"/><path d="M20 0v4"/><path d="M25 0v8"/><path d="M30 0v4"/><path d="M35 0v4"/><path d="M40 0v4"/><path d="M45 0v4"/><path d="M50 0v8"/><path d="M55 0v4"/><path d="M60 0v4"/><path d="M65 0v4"/><path d="M70 0v4"/><path d="M75 0v8"/><path d="M80 0v4"/><path d="M85 0v4"/><path d="M90 0v4"/><path d="M95 0v4"/><path d="M100 0v8"/><path d="M105 0v4"/><path d="M110 0v4"/><path d="M115 0v4"/><path d="M120 0v4"/><path d="M125 0v8"/><path d="M130 0v4"/><path d="M135 0v4"/><path d="M140 0v4"/></g>
+</svg>

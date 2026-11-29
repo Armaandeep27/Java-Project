@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180" role="img" aria-label="Parallel rays pass through a convex lens and meet at its focus." style="color:#3e5752"><title>Optics</title><defs><pattern id="dot" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r=".65" fill="#3e5752" opacity=".26"/></pattern></defs><rect width="360" height="180" fill="#dce3df"/><rect x="8" y="8" width="344" height="164" fill="url(#dot)"/><g font-family="Georgia,serif" font-size="12" fill="#3e5752"><path d="M29 95h311" stroke="#879995" stroke-dasharray="5 4"/>
+<path d="M169 33q27 62 0 124-27-62 0-124z" fill="#95b4aa" fill-opacity=".74" stroke="#3a655d" stroke-width="1.7"/>
+<path d="M169 37q-13 61 0 116" fill="none" stroke="#eef2e9" stroke-width="1.4"/>
+<g stroke="#ad7148" stroke-width="1.9" fill="none"><path d="M31 59h137l153 68M31 95h290M31 131h137l153-68"/></g>
+<g stroke="#ad7148" stroke-width="1.5" fill="none"><path d="M98 55l7 4-7 4m0 28l7 4-7 4m0 28l7 4-7 4"/></g>
+<path d="M166 158h6v9h21v4h-48v-4h21z" fill="#7a8b75" stroke="currentColor"/>
+<circle cx="249" cy="95" r="3" fill="#393f36"/><text x="247" y="116">F</text>
+<path d="M171 145h77m-73-3l-4 3 4 3m69-6l4 3-4 3" fill="none" stroke="#718a82"/><text x="205" y="158">f</text></g></svg>

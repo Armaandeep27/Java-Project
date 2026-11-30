@@ -2,14 +2,12 @@ import {main,$,params,recordId,esc,api,notice,action,pageHead,empty,protect,moda
 
 export async function adminLogin(){
   const next=params.get('next')||'/admin';
-  main.innerHTML='<div class="auth">'+pageHead('Admin access', 'Admin sign in','Sign in to access the administration dashboard.')+
+  main.innerHTML='<div class="auth">'+pageHead('Admin access', 'Admin sign in','Enter the admin password to open the administration dashboard.')+
     '<form>'+
-    field('Email','email','','email',true)+
-    field('Password','password','','password',true)+
+    field('Admin password','password','','password',true)+
     '<button class="primary">Sign in</button>'+
     '<p id="authError" role="alert"></p>'+
     '</form>'+
-    '<a href="/register?admin=true&next='+encodeURIComponent(next)+'">Create admin account</a>'+
     '</div>';
   action($('form',main),'submit',async e=>{
     e.preventDefault();
@@ -17,7 +15,7 @@ export async function adminLogin(){
     button.disabled=true;
     $('#authError').textContent='';
     try{
-      await api('auth/login',Object.fromEntries(new FormData(form)));
+      await api('auth/admin',{password:new FormData(form).get('password')});
       const {user}=await api('me');
       if(user && user.role==='admin'){
         location.href=next;
@@ -37,6 +35,7 @@ function statCard(label,value,iconName,color){
 }
 
 export async function adminDashboard(user){
+  if(!user){location.replace('/admin/login');return;}
   if(!protect(user,'admin'))return;
   const stats=await api('admin');
   main.innerHTML='<a href="/">← Home</a>'+pageHead('Administration','Dashboard','Platform statistics and user management.')+
@@ -53,7 +52,7 @@ export async function adminDashboard(user){
     '<div class="sectionhead"><h2>Recent users</h2></div>'+
     (stats.recentUsers && stats.recentUsers.length?
       '<div class="cards">'+stats.recentUsers.map(u=>
-        '<div class="item spread"><div><small>'+esc(u.role)+'</small><h3>'+esc(u.name)+'</h3></div><span>'+esc(u.email.replace('sha256:fulcrum/email/',''))+'</span></div>'
+        '<div class="item spread"><div><small>'+esc(u.role)+'</small><h3>'+esc(u.name)+'</h3></div><span>'+(u.createdAt?esc(new Date(u.createdAt).toLocaleDateString()):'')+'</span></div>'
       ).join('')+'</div>'
     :empty('No users yet','Users will appear here once they register.'));
 

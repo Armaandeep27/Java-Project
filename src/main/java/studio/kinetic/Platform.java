@@ -28,12 +28,10 @@ final class Platform {
     private final Database db;
     private static final String ADMIN = "admin";
     private final String adminPassword;
-    Platform(Database db, @Value("${fulcrum.admin-password:}") String configuredPassword,
-             @Value("${server.address:}") String address, @Value("${fulcrum.public-origin:}") String publicOrigin) {
+    // Admin signs in with a password only. Default is admin123; FULCRUM_ADMIN_PASSWORD overrides it.
+    Platform(Database db, @Value("${fulcrum.admin-password:}") String configuredPassword) {
         this.db = db;
-        boolean local = publicOrigin.isBlank() && Set.of("127.0.0.1", "::1", "localhost").contains(address);
-        String password = configuredPassword.isBlank() && local ? "admin123" : configuredPassword;
-        this.adminPassword = local || (!password.isBlank() && !password.equals("admin123")) ? password : "";
+        this.adminPassword = configuredPassword.isBlank() ? "admin123" : configuredPassword;
     }
     private final SecureRandom random=new SecureRandom();
     private final ArrayDeque<Long> attempts=new ArrayDeque<>();
@@ -100,11 +98,10 @@ final class Platform {
     }
     private Document adminLogin(HttpServletResponse res, Document data, String previousSession) {
         limitAuth(ADMIN);
-        String username = text(data,"username",80,true);
         String password = data.get("password") instanceof String value ? value : "";
-        if (!ADMIN.equals(username) || adminPassword.isEmpty() || password.length() > 256 ||
+        if (password.length() > 256 ||
                 !MessageDigest.isEqual(adminPassword.getBytes(StandardCharsets.UTF_8), password.getBytes(StandardCharsets.UTF_8))) {
-            throw new Failure(401,"Username or password is incorrect");
+            throw new Failure(401,"Incorrect admin password");
         }
         return startSession(res,ADMIN,previousSession);
     }

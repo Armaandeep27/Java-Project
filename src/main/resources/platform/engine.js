@@ -1,6 +1,6 @@
 // Canvas coordinates and glyph geometry. Physical models are implemented in Java.
 export const W=960,H=600;
-export const electric=new Set(['battery','resistor','switch','bulb','led','motor']);
+export const electric=new Set(['battery','capacitor','resistor','switch','bulb','led','motor']);
 export const step=(scene,dt)=>window.fulcrumEngine.step(scene.objects,scene.gravity,dt);
 export const solveCircuit=objects=>window.fulcrumEngine.solveCircuit(objects);
 export const trace=objects=>window.fulcrumEngine.trace(objects);

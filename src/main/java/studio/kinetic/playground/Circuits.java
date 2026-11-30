@@ -6,12 +6,18 @@ import static studio.kinetic.playground.BenchEngine.*;
 
 /** Nodal DC analysis with finite source resistance and a piecewise linear LED model. */
 final class Circuits {
-    private static final Set<String> COMPONENTS=Set.of("battery","switch","resistor","bulb","led","motor");
+    private static final Set<String> COMPONENTS=Set.of("battery","switch","resistor","bulb","led","motor","capacitor");
     private static String root(Map<String,String> parent,String k){
         while(!k.equals(parent.get(k))){parent.put(k,parent.get(parent.get(k)));k=parent.get(k);}return k;
     }
     private record Branch(Part part,int a,int b){}
-    static void solve(JSArrayReader<Part> objects){
+    static void advance(JSArrayReader<Part> objects,double dt){
+        for(int i=0;i<objects.getLength();i++)if(objects.get(i).getType().equals("capacitor")){
+            solve(objects,dt);return;
+        }
+    }
+    static void solve(JSArrayReader<Part> objects){solve(objects,0);}
+    private static void solve(JSArrayReader<Part> objects,double dt){
         List<Part> parts=new ArrayList<>(),wires=new ArrayList<>();Map<String,String> parent=new HashMap<>();
         for(int i=0;i<objects.getLength();i++){
             Part p=objects.get(i);
@@ -38,10 +44,11 @@ final class Circuits {
             for(int i=0;i<branches.size();i++){
                 Branch branch=branches.get(i);Part p=branch.part;
                 resistance[i]=switch(p.getType()){
+                    case "capacitor"->Math.max(dt,1e-8)/(get(p,"capacitance")*.001);
                     case "battery"->.2;case "switch"->p.isClosed()?.02:1e12;case "led"->conducting[i]?get(p,"resistance"):1e12;
                     default->get(p,"resistance");
                 };
-                voltage[i]=p.getType().equals("battery")?get(p,"voltage"):conducting[i]?1.8:0;
+                voltage[i]=p.getType().equals("battery")?get(p,"voltage"):p.getType().equals("capacitor")?get(p,"storedVoltage"):conducting[i]?1.8:0;
                 double g=1/resistance[i];int a=branch.a,b=branch.b;
                 m[a][a]+=g;m[b][b]+=g;m[a][b]-=g;m[b][a]-=g;m[a][n]+=voltage[i]*g;m[b][n]-=voltage[i]*g;
             }
@@ -54,6 +61,7 @@ final class Circuits {
             }
             if(!changed)break;
         }
+        if(dt>0)for(Part p:parts)if(p.getType().equals("capacitor"))set(p,"storedVoltage",get(p,"drop"));
     }
     private static void eliminate(double[][] m){
         int n=m.length;

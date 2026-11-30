@@ -53,7 +53,7 @@ final class Content {
             }
             if(Set.of("block","cart","weight","sphere").contains(type))item.append("fixed",row.containsKey("fixed")&&flag(row,"fixed"));
             String adjustable=text(row,"adjustable",20,false);
-            require(adjustable.isEmpty() || item.containsKey(adjustable) && Set.of("mass","countermass","friction","voltage","resistance","focal","index","stiffness","length","angle").contains(adjustable),"Invalid student control");
+            require(adjustable.isEmpty() || item.containsKey(adjustable) && Set.of("mass","countermass","friction","voltage","capacitance","resistance","focal","index","stiffness","length","angle").contains(adjustable),"Invalid student control");
             item.append("adjustable",adjustable);
             objects.add(item);
         }

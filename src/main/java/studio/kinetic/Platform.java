@@ -3,6 +3,7 @@ package studio.kinetic;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.beans.factory.annotation.Value;
 import com.mongodb.*;
 import com.mongodb.client.*;
 import com.mongodb.client.model.*;
@@ -25,7 +26,15 @@ final class Platform {
         Failure(int status,String message){super(message);this.status=status;}
     }
     private final Database db;
-    Platform(Database db){this.db=db;}
+    private static final String ADMIN = "admin";
+    private final String adminPassword;
+    Platform(Database db, @Value("${fulcrum.admin-password:}") String configuredPassword,
+             @Value("${server.address:}") String address, @Value("${fulcrum.public-origin:}") String publicOrigin) {
+        this.db = db;
+        boolean local = publicOrigin.isBlank() && Set.of("127.0.0.1", "::1", "localhost").contains(address);
+        String password = configuredPassword.isBlank() && local ? "admin123" : configuredPassword;
+        this.adminPassword = local || (!password.isBlank() && !password.equals("admin123")) ? password : "";
+    }
     private final SecureRandom random=new SecureRandom();
     private final ArrayDeque<Long> attempts=new ArrayDeque<>();
     private static final Document OK=new Document("ok",true);
@@ -58,7 +67,7 @@ final class Platform {
                 try{data=Document.parse(new String(body,StandardCharsets.UTF_8));}catch(RuntimeException e){throw new Failure(400,"Invalid JSON");}
             }
             String cookie=Optional.ofNullable(req.getHeader("Cookie")).orElse("");
-            String session=Arrays.stream(cookie.split(";")).map(String::trim).filter(s->s.matches("fulcrum=[0-9a-f]{64}")).map(s->digest(s.substring(8))).findFirst().orElse("");
+            String session=Arrays.stream(cookie.split(";")).map(String::trim).filter(s->s.matches("fulcrum=(?:a\\.)?[0-9a-f]{64}")).map(s->sessionKey(s.substring(8))).findFirst().orElse("");
             result=route(res,method,route.split("/",-1),data,session);
         } catch(Failure e){status=e.status;result=new Document("error",e.getMessage());}
         catch(MongoWriteException e){status=e.getError().getCode()==11000?409:503;result=new Document("error",status==409?"This account or record already exists.":"The database could not save this change.");}
@@ -69,7 +78,11 @@ final class Platform {
     private Document account(String session){
         if(session.isEmpty())return null;
         var entry=col("sessions").find(and(eq("_id",session),gt("expires",new Date()))).first();
-        return entry==null?null:col("users").find(eq("_id",entry.getString("user"))).projection(Projections.include("name","role")).first();
+        if(entry==null)return null;
+        if(session.startsWith("admin:") && ADMIN.equals(entry.getString("user")) && !adminPassword.isEmpty())
+            return new Document("_id",ADMIN).append("name",ADMIN).append("role",ADMIN);
+        return col("users").find(and(eq("_id",entry.getString("user")),in("role","teacher","student")))
+            .projection(Projections.include("name","role")).first();
     }
     private final Map<String,ArrayDeque<Long>> accountAttempts=new HashMap<>();
     private synchronized void limitAuth(String key){
@@ -85,6 +98,21 @@ final class Platform {
         var attributes=(org.springframework.web.context.request.ServletRequestAttributes)org.springframework.web.context.request.RequestContextHolder.currentRequestAttributes();
         return attributes.getRequest().getAttribute("fulcrum.publicOrigin")!=null?"; Secure":"";
     }
+    private Document adminLogin(HttpServletResponse res, Document data, String previousSession) {
+        limitAuth(ADMIN);
+        String username = text(data,"username",80,true);
+        String password = data.get("password") instanceof String value ? value : "";
+        if (!ADMIN.equals(username) || adminPassword.isEmpty() || password.length() > 256 ||
+                !MessageDigest.isEqual(adminPassword.getBytes(StandardCharsets.UTF_8), password.getBytes(StandardCharsets.UTF_8))) {
+            throw new Failure(401,"Username or password is incorrect");
+        }
+        return startSession(res,ADMIN,previousSession);
+    }
+
+    // Bind admin cookies to the configured credential even when installations share a database.
+    private String sessionKey(String raw) {
+        return raw.startsWith("a.") ? "admin:" + digest(raw + "/" + adminPassword) : digest(raw);
+    }
     private Document authenticate(HttpServletResponse res,Document d,boolean register,String previousSession) {
         String email=text(d,"email",254,true).toLowerCase(Locale.ROOT), password=d.get("password") instanceof String s?s:"";
         require(email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+") && password.length()<=256,"Enter a valid email and password");
@@ -94,20 +122,24 @@ final class Platform {
         Document user;
         if(register){
             require(password.length()>=10,"Use a password with at least 10 characters");
-            String name=text(d,"name",80,true),role=choice(d,"role","teacher","student","admin"),salt=token(16);
+            String name=text(d,"name",80,true),role=choice(d,"role","teacher","student"),salt=token(16);
             if(col("users").find(eq("email",email)).projection(Projections.include("_id")).first()!=null)
                 throw new Failure(409,"This account already exists.");
             user=new Document("_id",uid()).append("name",name).append("email",emailKey).append("role",role)
+                .append("createdAt",System.currentTimeMillis())
                 .append("salt",salt).append("hash",HexFormat.of().formatHex(hash(password,salt)));
             col("users").insertOne(user);
         }else{
-            user=col("users").find(accountEmail).first();
+            user=col("users").find(and(accountEmail,in("role","teacher","student"))).first();
             byte[] calculated=hash(password,user==null?"00".repeat(16):user.getString("salt"));
             if(user==null || !MessageDigest.isEqual(calculated,HexFormat.of().parseHex(user.getString("hash"))))throw new Failure(401,"Email or password is incorrect");
             if(email.equals(user.getString("email")))col("users").updateOne(and(eq("_id",user.get("_id")),eq("email",email)),set("email",emailKey));
         }
-        String raw=token(32);
-        col("sessions").insertOne(new Document("_id",digest(raw)).append("user",user.getString("_id")).append("expires",new Date(System.currentTimeMillis()+604800000L)));
+        return startSession(res,user.getString("_id"),previousSession);
+    }
+    private Document startSession(HttpServletResponse res,String userId,String previousSession) {
+        String raw=(ADMIN.equals(userId)?"a.":"")+token(32);
+        col("sessions").insertOne(new Document("_id",sessionKey(raw)).append("user",userId).append("expires",new Date(System.currentTimeMillis()+604800000L)));
         if(!previousSession.isEmpty())col("sessions").deleteOne(eq("_id",previousSession));
         res.addHeader("Set-Cookie","fulcrum="+raw+"; Path=/; HttpOnly; SameSite=Strict; Max-Age=604800"+secureCookie());return OK;
     }
@@ -116,7 +148,8 @@ final class Platform {
     private Document route(HttpServletResponse res,String method,String[] parts,Document d,String session){
         boolean post=method.equals("POST");String root=parts[0],id=parts.length>1?parts[1]:"",action=parts.length>2?parts[2]:"";
         if(parts.length>3)throw new Failure(404,"Unknown route");
-        if(post && root.equals("auth")){
+        if(post && root.equals("auth") && parts.length==2){
+            if(id.equals("admin"))return adminLogin(res,d,session);
             if(id.equals("register")||id.equals("login"))return authenticate(res,d,id.equals("register"),session);
             if(id.equals("logout")){if(!session.isEmpty())col("sessions").deleteOne(eq("_id",session));res.addHeader("Set-Cookie","fulcrum=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"+secureCookie());return OK;}
         }
@@ -132,7 +165,7 @@ final class Platform {
             s.append("joined",u!=null && enrollment(u.getString("_id"),id)!=null);return s;
         }
         if(u==null)throw new Failure(401,"Sign in to continue");
-        if(root.equals("admin"))return admin(u,id,action,d,post);
+        if(root.equals("admin") && parts.length==1 && !post)return admin(u);
         if(root.equals("studio") || root.equals("teach"))return authoring(u,root,id,action,d,post);
         if(root.equals("learn"))return learning(u,id,action,d,post);
         throw new Failure(404,"Unknown action");
@@ -202,30 +235,38 @@ final class Platform {
             }
         throw new Failure(404,"Unknown learning action");
     }
-    private Document admin(Document u,String id,String action,Document d,boolean post){
-            role(u,"admin");
-            if(post)throw new Failure(404,"Unknown admin action");
-            if(id.isEmpty()){
-                long totalUsers=col("users").countDocuments();
-                long students=col("users").countDocuments(eq("role","student"));
-                long teachers=col("users").countDocuments(eq("role","teacher"));
-                long admins=col("users").countDocuments(eq("role","admin"));
-                long totalCourses=col("courses").countDocuments();
-                long publishedCourses=col("courses").countDocuments(exists("published"));
-                long totalEnrollments=col("enrollments").countDocuments();
-                long totalScenes=col("scenes").countDocuments();
-                Document recentUsers=new Document("users",col("users").find().sort(descending("_id")).limit(10).projection(Projections.include("name","email","role")).into(new ArrayList<>()));
-                return new Document("totalUsers",totalUsers)
-                    .append("students",students)
-                    .append("teachers",teachers)
-                    .append("admins",admins)
-                    .append("totalCourses",totalCourses)
-                    .append("publishedCourses",publishedCourses)
-                    .append("totalEnrollments",totalEnrollments)
-                    .append("totalScenes",totalScenes)
-                    .append("recentUsers",recentUsers.get("users"));
-            }
-            throw new Failure(404,"Unknown admin action");
+    private Document admin(Document user) {
+        role(user,"admin");
+        var users = col("users");
+        long students = users.countDocuments(eq("role","student"));
+        long teachers = users.countDocuments(eq("role","teacher"));
+        var recentUsers = users.find(in("role","student","teacher"))
+            .sort(Sorts.orderBy(Sorts.descending("createdAt"), Sorts.ascending("name","_id")))
+            .projection(Projections.fields(Projections.include("name","role","createdAt"), Projections.excludeId()))
+            .limit(10).into(new ArrayList<>());
+
+        var courses = col("courses");
+        long published = courses.countDocuments(exists("published"));
+        long drafts = courses.countDocuments(exists("published",false));
+
+        // Enrollment records hold a set of completed lesson IDs. Older records may omit it.
+        Document lessonCount = new Document("$size", new Document("$ifNull", List.of("$completed",List.of())));
+        Document progress = col("enrollments").aggregate(List.of(
+            Aggregates.project(Projections.computed("lessonCount",lessonCount)),
+            Aggregates.group(null, Accumulators.sum("totalEnrollments",1),
+                Accumulators.sum("completedLessons","$lessonCount"),
+                Accumulators.sum("startedEnrollments",new Document("$cond",List.of(
+                    new Document("$gt",List.of("$lessonCount",0)),1,0))))
+        )).first();
+        if (progress == null) {
+            progress = new Document("totalEnrollments",0).append("completedLessons",0).append("startedEnrollments",0);
+        }
+        progress.remove("_id");
+        return progress.append("students",students).append("teachers",teachers)
+            .append("admins",1).append("totalUsers",students + teachers + 1)
+            .append("publishedCourses",published).append("draftCourses",drafts)
+            .append("totalCourses",published + drafts).append("totalScenes",col("scenes").countDocuments())
+            .append("recentUsers",recentUsers);
     }
     private Document ownedScene(String owner,String id){return found(col("scenes").find(and(eq("_id",id),eq("owner",owner))).first());}
     private Document published(String id){return found(col("courses").find(and(eq("_id",id),exists("published"))).first());}

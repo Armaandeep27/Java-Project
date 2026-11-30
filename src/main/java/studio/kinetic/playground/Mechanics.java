@@ -62,10 +62,10 @@ final class Mechanics {
         }
     }
     private enum Mode { FREE,FIXED,BOB,SPRING,LEFT_LOAD,RIGHT_LOAD,LEFT_WHEEL,RIGHT_WHEEL,ROD,COIL,LEFT_CABLE,RIGHT_CABLE,MOUNT,SHEAVE }
-    private static boolean rotates(Part p){return p.getType().equals("block")||p.getType().equals("weight");}
+    private static boolean rotates(Part p){return p.getType().equals("block")||p.getType().equals("weight")||p.getType().equals("cart");}
     private record ContactBody(Part p,Mode mode,double fraction,Vec arm){
         ContactBody(Part p,Mode mode){this(p,mode,1,new Vec(0,0));}
-        boolean rigid(){return mode==Mode.FREE&&rotates(p);}
+        boolean rigid(){return (mode==Mode.FREE||wheel())&&!fixed()&&rotates(p);}
         double inverseInertia(){double w=get(p,"width"),h=get(p,"height");return 12/(mass()*(w*w+h*h));}
         private boolean fixed(){return mode==Mode.FIXED||mode==Mode.MOUNT||mode==Mode.SHEAVE||(wheel()&&p.isFixed());}
         private boolean segment(){return mode==Mode.ROD||mode==Mode.COIL||mode==Mode.LEFT_CABLE||mode==Mode.RIGHT_CABLE;}
@@ -77,7 +77,7 @@ final class Mechanics {
             return new Vec(0,pulley()?l+sign()*get(p,"travel")-20:l+get(p,"displacement"));
         }
         ContactBody atContact(Vec point){
-            if(rigid())return new ContactBody(p,mode,1,point.minus(center()));
+            if(rigid())return new ContactBody(p,mode,1,point.minus(position(p)));
             if(!segment())return this;
             Vec v=span();double t=point.minus(start()).dot(v)/Math.max(.001,v.dot(v));
             return new ContactBody(p,mode,Math.max(0,Math.min(1,t)),arm);
@@ -93,7 +93,7 @@ final class Mechanics {
             if(mode==Mode.BOB){double t=get(p,"theta");return pivot.plus(new Vec(Math.sin(t),Math.cos(t)),l);}
             if(mode==Mode.SPRING)return pivot.plus(new Vec(0,1),l+get(p,"displacement")+12);
             if(pulley())return new Vec(pivot.x()+sign()*20,pivot.y()+l+sign()*get(p,"travel")+12);
-            if(wheel())return new Vec(pivot.x()+sign()*get(p,"width")*.32,pivot.y()+get(p,"height")*.5);
+            if(wheel())return pivot.plus(new Vec(sign()*get(p,"width")*.32,get(p,"height")*.5).rotate(Math.toRadians(get(p,"angle"))),1);
             return pivot;
         }
         double radius(){

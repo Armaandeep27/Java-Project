@@ -36,5 +36,5 @@ public final class BenchEngine {
     @JSFunctor interface Rays extends JSObject {JSObject run(JSArrayReader<Part> objects);}
     @JSBody(params={"tick","circuit","rays"},script="window.fulcrumEngine={step:tick,solveCircuit:circuit,trace:rays};")
     private static native void register(Tick tick,Circuit circuit,Rays rays);
-    public static void install(){register(Mechanics::step,Circuits::solve,Optics::trace);}
+    public static void install(){register((parts,g,dt)->{Circuits.advance(parts,dt);Mechanics.step(parts,g,dt);},Circuits::solve,Optics::trace);}
 }

@@ -80,6 +80,7 @@
    48,
    6
   ],
+  "capacitance": [0.1,1000,47],
   "resistance": [
    0.1,
    1000,
@@ -265,6 +266,7 @@
     "toPort"
    ]
   },
+  "capacitor": {"group":"Electricity","fields":["x","y","layer","color","capacitance"]},
   "resistor": {
    "group": "Electricity",
    "fields": [

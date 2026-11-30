@@ -4,7 +4,7 @@ import {W,H,step,solveCircuit,electric,polygon,terminal} from './engine.js';
 const schema=await fetch('/assets/apparatus.json').then(r=>r.json());
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const clone=structuredClone;
-const adjustable=new Set(['mass','countermass','friction','voltage','resistance','focal','index','stiffness','length','angle']);
+const adjustable=new Set(['mass','countermass','friction','voltage','capacitance','resistance','focal','index','stiffness','length','angle']);
 const opts=(list,value)=>list.map(([id,label])=>'<option value="'+esc(id)+'" '+(id===value?'selected':'')+'>'+esc(label)+'</option>').join('');
 const groups=[...new Set(Object.values(schema.types).map(t=>t.group))];
 function transport(){return '<div class="transport"><button data-play type="button">Play</button><button data-reset type="button">Reset</button><label>Speed <select data-speed><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option></select> ×</label><output data-time>0.00 s</output></div>'}
@@ -127,6 +127,16 @@ export async function editor(user,lesson){
     if(on){redraw();$('#status').textContent='Choose terminal A or B on the first component'}else refresh();
   };
   $('#connect').onclick=()=>wireMode(!connecting);
+  function snapWires(moved){
+    const pins=scene.objects.filter(o=>electric.has(o.type)&&(moved.type==='wire'||o===moved))
+      .flatMap(o=>['A','B'].map(port=>({o,port,...terminal(o,port)})));
+    for(const w of scene.objects.filter(o=>o.type==='wire'&&(moved.type!=='wire'||o===moved))){
+      for(const [key,dx] of [['from',-35],['to',35]])if(!w[key]){
+        const pin=pins.map(pin=>({pin,d:Math.hypot(pin.x-w.x-dx,pin.y-w.y)})).filter(v=>v.d<=16).sort((a,b)=>a.d-b.d)[0]?.pin;
+        if(pin){w[key]=pin.o.id;w[key+'Port']=pin.port}
+      }
+    }
+  }
   function connectAt(p){
     const ends=scene.objects.filter(o=>electric.has(o.type)).flatMap(o=>['A','B'].map(port=>({o,port,...terminal(o,port)})));
     const end=ends.find(t=>Math.hypot(t.x-p.x,t.y-p.y)<18);
@@ -147,7 +157,7 @@ export async function editor(user,lesson){
       else if(o.radius)set('radius',Math.hypot(dx,dy));
       else set('length',Math.hypot(dx,dy)*(['pendulum','spring','pulley'].includes(o.type)?1:2));
     }else{o.x=Math.round(clamp(p.x+drag.dx,0,W));o.y=Math.round(clamp(p.y+drag.dy,0,H))}r.paint()};
-  canvas.onpointerup=canvas.onpointercancel=e=>{if(drag?.id===e.pointerId){drag=null;refresh()}};
+  canvas.onpointerup=canvas.onpointercancel=e=>{if(drag?.id===e.pointerId){if(e.type==='pointerup'&&drag.moved&&current())snapWires(current());drag=null;r.paint();refresh()}};
   $('#inspector').onchange=e=>{const f=e.target.dataset.field,o=current();if(!f||!o)return;let v=e.target.value;
     if(schema.ranges[f]){if(!v||!e.target.checkValidity()){e.target.reportValidity();return}v=Number(v)}
     if(f==='fixed')v=e.target.checked;if(f==='closed')v=v==='true';if(f==='name'&&!v.trim()){refresh();return}

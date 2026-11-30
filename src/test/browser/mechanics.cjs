@@ -51,3 +51,20 @@ for(const [offset,sign] of [[0,0],[-88,-1],[88,1]]){
   else assert(Math.abs(box.angle)<.1,'A centered landing should remain level');
 }
 console.log('Passed centered landing and both ledge tipping directions.');
+for(const type of ['cart','weight']){
+  for(const sign of [-1,0,1]){
+    const body={...block(210),type,x:250+88*sign};
+    simulate([body,platform(250,300)],9.8,sign?90:480);
+    assert(sign?body.angle*sign>10:Math.abs(body.angle)<1,type+' landing angle '+body.angle);
+  }
+}
+const cap={id:'c',type:'capacitor',capacitance:100}, source={id:'v',type:'battery',voltage:10};
+const load={id:'r',type:'resistor',resistance:9.8};
+const wire=(from,fromPort,to,toPort)=>({type:'wire',from,fromPort,to,toPort});
+const circuit=[cap,source,load,wire('v','A','r','A'),wire('r','B','c','A'),wire('c','B','v','B')];
+simulate(circuit,0,120);
+assert(Math.abs(cap.drop-6.32)<.04,'RC charging voltage '+cap.drop);
+source.voltage=0;
+simulate(circuit,0,120);
+assert(Math.abs(cap.drop-2.33)<.04,'RC discharge voltage '+cap.drop);
+console.log('Passed cart and weight landings and capacitor charging and discharge.');

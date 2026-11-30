@@ -1,6 +1,6 @@
 import {W,H,electric,terminal,polygon,trace} from './engine.js';
 const ink='#203d38', brass='#b8823d', paper='#fffdf5';
-export const labels={vx:'Horizontal velocity (px/s)',vy:'Vertical velocity (px/s)',x:'X (px)',y:'Y (px)',angle:'Rotation (°)',release:'Release angle (°)',countermass:'Counterweight (kg)',focal:'Focal length (px)',index:'Refractive index',mass:'Mass (kg)',voltage:'Voltage (V)',resistance:'Resistance (Ω)',from:'First component',to:'Second component',fromPort:'First terminal',toPort:'Second terminal',extension:'Initial extension (px)',size:'Text size',stiffness:'Stiffness (N/m)',closed:'Switch closed'};
+export const labels={capacitance:'Capacitance (mF)',vx:'Horizontal velocity (px/s)',vy:'Vertical velocity (px/s)',x:'X (px)',y:'Y (px)',angle:'Rotation (°)',release:'Release angle (°)',countermass:'Counterweight (kg)',focal:'Focal length (px)',index:'Refractive index',mass:'Mass (kg)',voltage:'Voltage (V)',resistance:'Resistance (Ω)',from:'First component',to:'Second component',fromPort:'First terminal',toPort:'Second terminal',extension:'Initial extension (px)',size:'Text size',stiffness:'Stiffness (N/m)',closed:'Switch closed'};
 export const title=s=>s.charAt(0).toUpperCase()+s.slice(1);
 export function make(schema,type,x,y){
   const o={id:crypto.randomUUID(),name:title(type),type};
@@ -53,9 +53,10 @@ export function draw(canvas,scene,selected=null,playing=false){
       const p=a?terminal(a,o.fromPort):{x:x-35,y},q=b?terminal(b,o.toPort):{x:x+35,y};
       const mid=(p.y+q.y)/2;
       path([p,{x:p.x,y:mid},{x:q.x,y:mid},q],null,o.id===selected?brass:ink);
+      for(const [end,attached] of [[p,a],[q,b]])if(!attached)circle(end.x,end.y,7,paper);
     }else if(['block','cart','weight','platform','wall','shape','ramp','prism'].includes(type)){
       path(polygon(o),color);
-      if(type==='cart')for(const dx of [-1,1])circle(x+dx*o.width*.32,y+o.height*.5,8,ink);
+      if(type==='cart'){c.save();c.translate(x,y);c.rotate((o.angle||0)*Math.PI/180);for(const dx of [-1,1])circle(dx*o.width*.32,o.height*.5,8,ink);c.restore()}
     }else if(type==='sphere'||type==='marker'){circle(x,y,o.radius,color);if(type==='sphere')circle(x-o.radius*.28,y-o.radius*.3,Math.max(2,o.radius*.13),paper,null)}
     else if(type==='pendulum'||type==='spring'||type==='pulley'){
       rect(x-19,y-5,38,9,ink);
@@ -71,6 +72,7 @@ export function draw(canvas,scene,selected=null,playing=false){
       line(x-42,y,x-15,y);line(x+15,y,x+42,y);
       if(type==='battery'){line(x-8,y-22,x-8,y+22,ink,4);line(x+8,y-12,x+8,y+12,ink,7);line(x-15,y,x-8,y);line(x+8,y,x+15,y);text('+',x-26,y-14)}
       if(type==='switch'){circle(x-16,y,4,paper);circle(x+16,y,4,paper);line(x-16,y,x+16,y-(o.closed?0:20),color,4)}
+      if(type==='capacitor'){line(x-15,y,x-4,y);line(x+4,y,x+15,y);for(const dx of [-4,4])line(x+dx,y-16,x+dx,y+16,ink,3)}
       if(type==='resistor')rect(x-21,y-8,42,16,color);
       if(type==='bulb'||type==='led'||type==='motor'){
         const lit=type==='led'?(o.current||0)>.001:Math.abs(o.current||0)>.001;
@@ -78,9 +80,9 @@ export function draw(canvas,scene,selected=null,playing=false){
         if(type==='motor'){c.save();c.translate(x,y);c.rotate(o.phase||0);line(-10,0,10,0);line(0,-10,0,10);c.restore()}
         else{line(x-9,y-9,x+9,y+9);line(x+9,y-9,x-9,y+9)}
       }
-      for(const p of ['A','B']){const t=terminal(o,p);circle(t.x,t.y,3,paper);text(p,t.x-3,t.y+17,10)}
+      for(const p of ['A','B']){const t=terminal(o,p);circle(t.x,t.y,7,paper);text(p,t.x-3,t.y+17,10)}
       text(o.name,x-30,y+36,12);
-      if(playing)text((o.current||0).toFixed(3)+' A',x-30,y+52,12,'#366d63');
+      if(playing)text((o.current||0).toFixed(3)+' A'+(type==='capacitor'?'  '+(o.drop||0).toFixed(2)+' V':''),x-30,y+52,12,'#366d63');
     }else{
       c.translate(x,y);c.rotate((o.angle||0)*Math.PI/180);
       if(type==='source'){rect(-23,-10,40,20,ink);line(16,-9,16,9,color,4)}
